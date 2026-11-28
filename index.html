@@ -237,7 +237,8 @@ setInterval(refreshTop,3000);
 /* ---------- интерфейс ---------- */
 const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)}</button></div>
   <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)}</button></div></div>`};
-async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')return;
+let RID=0;
+async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')return;const rid=++RID;
  if(!sb){A.innerHTML='<div class="card">Не настроен Supabase</div>';return}
  if(!S){A.innerHTML=`<div class="card" style="margin-top:12vh"><div class="logo f" style="font-size:28px">Gacha<span>UP</span></div><p class="mut">Вход или регистрация</p>
  <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><div class="pw"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye" onclick="eye(this)" aria-label="Показать пароль"><svg viewBox="0 0 56 36" width="40" height="26"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><radialGradient id="ig" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#e0f9ff"/><stop offset=".3" stop-color="#38bdf8"/><stop offset=".7" stop-color="#6c63ff"/><stop offset="1" stop-color="#3b2a9a"/></radialGradient></defs>
@@ -263,7 +264,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(tab=='adm'&&ADM)h+=await admHTML();
  const T=[['case','🎁','Кейсы'],['shop','🎫','Пассы'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()">${t}</button>`).join('')}</nav>`;
- A.innerHTML=h;if(tab=='case')layout()}
+ if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
 const SIGN=d=>[d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
 setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
