@@ -170,18 +170,21 @@ async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
  else{const {data:em}=await sb.rpc('login_email',{nm:u});if(!em)return err('Неверный ник или пароль');
   const r=await sb.auth.signInWithPassword({email:em,password:p});if(r.error)return err('Неверный ник или пароль')}
  await load()}
-async function logout(){await sb.auth.signOut();S=null;ADM=null;closeSet();render()}
+function resetState(){S=null;ADM=null;OWN=false;busy=false;UPB=false;tab='case';admSel=null;admView='p';admQ='';ADMPL=[];RQ=Promise.resolve();$('#modal').style.display='none';$('#dlg').style.display='none';document.body.classList.remove('nos')}
+let CUR=null;
+async function logout(){try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;render(true)}
 /* ---------- данные ---------- */
-async function kick(m){try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;busy=false;closeSet();$('#dlg').style.display='none';await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
+async function kick(m){try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
 let RQ=Promise.resolve(),LAST=0;
 function rpc(n,a,quiet){const run=async()=>{let r;const w=LAST+320-Date.now();if(w>0)await new Promise(z=>setTimeout(z,w));
- for(let t=0;t<6;t++){try{r=await sb.rpc(n,a)}catch(e){r={error:{message:String(e)}}}LAST=Date.now();const m=(r.error&&r.error.message)||'';
+ for(let t=0;t<6;t++){try{r=await Promise.race([sb.rpc(n,a),new Promise((_,j)=>setTimeout(()=>j(new Error('network timeout')),15000))])}catch(e){r={error:{message:String(e)}}}LAST=Date.now();const m=(r.error&&r.error.message)||'';
   if(!r.error)break;if(/слишком быстро/i.test(m)){await new Promise(z=>setTimeout(z,350));continue}
   if(/fetch|network/i.test(m)&&t<2){await new Promise(z=>setTimeout(z,400));continue}break}
  if(r.error){const m=r.error.message||'';if(/заблокирован/i.test(m)){kick(m);return null}if(/слишком быстро/i.test(m))return null;if(quiet&&/максимальн|уже куплен/i.test(m)){load();return null}err(/fetch|network/i.test(m)?'Нет связи, попробуй ещё раз':m);return null}return r.data};
  const p=RQ.then(run,run);RQ=p.catch(()=>{});return p}
-async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;return render()}
- if(ADM===null){const {data:a}=await sb.rpc('is_admin');ADM=!!a;if(ADM){const {data:o}=await sb.rpc('is_owner');OWN=!!o}}
+async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;CUR=null;return render()}
+ if(CUR&&CUR!==session.user.id){const t=tab;resetState();tab='case'}CUR=session.user.id;
+ if(ADM===null){for(let t=0;t<3&&ADM===null;t++){const r=await sb.rpc('is_admin');if(!r.error){ADM=!!r.data;if(ADM){const o=await sb.rpc('is_owner');OWN=!o.error&&!!o.data}}else await new Promise(z=>setTimeout(z,500))}}
  const d=await rpc('me');if(d){S=d;coins=d.p.coins;render()}}
 const upCost=(k,l)=>Math.floor(k=='luck'?200*1.6**l:50*1.5**l);
 const LK=()=>S?S.p.luck+(S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.luck_bonus||0),0):0;
@@ -224,7 +227,7 @@ async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my
  <div class="card"><div class="mut">Сменить ник (раз в сутки)</div><input id="nn" placeholder="Новый ник" maxlength="16"><button onclick="chNick()">Сменить</button></div>
  <button class="s" onclick="logout()">Выйти из аккаунта</button><div class="gap"></div><button class="s" onclick="delAcc()">Удалить аккаунт</button><div class="mut" style="text-align:center;margin-top:10px">Версия ${APP_VER.startsWith('__')?'dev':APP_VER}</div>`;$('#modal').style.display='flex'}
 function closeSet(){$('#modal').style.display='none'}
-async function delAcc(){if(!await yes('Удалить аккаунт навсегда? Весь прогресс пропадёт.'))return;const d=await rpc('delete_account');if(!d)return;try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;closeSet();await render(true);dlg({title:'Готово',text:'Аккаунт удалён. Можно создать новый.'})}
+async function delAcc(){if(!await yes('Удалить аккаунт навсегда? Весь прогресс пропадёт.'))return;const d=await rpc('delete_account');if(!d)return;try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;await render(true);dlg({title:'Готово',text:'Аккаунт удалён. Можно создать новый.'})}
 async function chNick(){const v=$('#nn').value.trim();if(!NICK.test(v))return err('Ник: 3-16 символов, буквы, цифры, _');const d=await rpc('set_username',{nm:v});if(d){S=d;closeSet();render()}}
 /* ---------- админка ---------- */
 const AN={admin_give:'выдал монеты',admin_ban:'забанил',admin_unban:'разбанил',admin_levels:'изменил уровни',admin_pass:'выдал пасс',admin_reset:'сбросил профиль',admin_make_admin:'выдал админку',admin_del_admin:'забрал админку'};
@@ -291,11 +294,12 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  const T=[['case','🎁','Кейсы'],['shop','🎫','Пассы'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()">${t}</button>`).join('')}</nav>`;
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
-setInterval(()=>{if(S){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
+setInterval(()=>{if(S&&!document.hidden){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
 const SIGN=d=>[d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
-setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+setInterval(async()=>{if(!S||busy||document.hidden)return;try{const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
  const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
-setInterval(()=>{if(S&&!busy&&!$('#modal').style.display.includes('flex'))load()},30000);
+setInterval(()=>{if(S&&!busy&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&!busy)load()});
 const T0=Date.now();let bootDone=false;
 function hideBoot(){if(bootDone)return;bootDone=true;const b=$('#boot');if(!b)return;setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),600)},Math.max(0,1200-(Date.now()-T0)))}
 setTimeout(hideBoot,8000);
