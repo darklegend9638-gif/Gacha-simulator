@@ -102,7 +102,7 @@ input[type=range]{padding:0;accent-color:#8b5cf6;height:30px}
 .pass{position:relative;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin:12px 0;padding:16px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,#1e2250),#171a3b 70%);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--pc) 22%,transparent)}
 .pass.own{opacity:.75}.pi{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;font-size:32px;background:color-mix(in srgb,var(--pc) 25%,#0b0d26);box-shadow:inset 0 0 0 2px var(--pc)}
 .pt{font:800 18px Unbounded,sans-serif}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px;background:#0b0d2688;border:1px solid color-mix(in srgb,var(--pc) 60%,transparent)}
-.pbuy{grid-column:1/3;margin-top:4px;box-shadow:0 6px 24px color-mix(in srgb,var(--pc) 45%,transparent)}
+.pact{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.pgift{font-size:13px}.pbuy{margin-top:0;box-shadow:0 6px 24px color-mix(in srgb,var(--pc) 45%,transparent)}
 
 /*polish*/
 :root{--glow:#8b7bff}
@@ -214,7 +214,7 @@ let CUR=null;
 async function logout(){if(S){try{await sb.rpc('me')}catch(e){}}try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;render(true)}
 /* ---------- данные ---------- */
 async function kick(m){try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
-let RQ=Promise.resolve(),LAST=0;const THR=['open_case','upgrade','buy_pass'];
+let RQ=Promise.resolve(),LAST=0;const THR=['open_case','upgrade','buy_pass','gift_pass'];
 function rpc(n,a,quiet){const thr=THR.includes(n);const run=async()=>{let r;if(thr){const w=LAST+320-Date.now();if(w>0)await new Promise(z=>setTimeout(z,w))}
  for(let t=0;t<6;t++){try{r=await Promise.race([sb.rpc(n,a),new Promise((_,j)=>setTimeout(()=>j(new Error('network timeout')),15000))])}catch(e){r={error:{message:String(e)}}}if(thr)LAST=Date.now();const m=(r.error&&r.error.message)||'';
   if(!r.error)break;if(/слишком быстро/i.test(m)){await new Promise(z=>setTimeout(z,350));continue}
@@ -254,6 +254,8 @@ function gemToast(n){const e=document.createElement('div');e.className='gt';e.te
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
  try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}finally{UPB=false}}
+async function gift(id){if(UPB)return;const t=await ask('Ник или ID игрока, которому подарить пасс');if(!t)return;UPB=true;sfxClick();
+ try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;coins=S.p.coins;sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
 async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
  try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;coins=d.p.coins;sfxWin(5);render()}}finally{UPB=false}}
 /* ---------- настройки (аватар) ---------- */
@@ -338,7 +340,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
    S.shop.map(s=>{const o=p.passes.includes(s.id),[ic,col]=PC[s.id]||['🎫','#a78bfa'],gp=+s.gem_price||0,ch=[];
     if(s.id=='vip')ch.push('👑 Титул VIP');if(+s.income_mult>1)ch.push('×'+s.income_mult+' 🪙');if(+s.gem_mult>1)ch.push('×'+s.gem_mult+' 💎');if(+s.luck_bonus>0)ch.push('🍀 +'+s.luck_bonus);if(+s.discount>0)ch.push('−'+s.discount+'% цены');
     return `<div class="pass ${o?'own':''}" style="--pc:${col}"><div class="pi">${ic}</div><div class="pb2"><div class="pt">${esc(s.name)}${s.id=='vip'?VB:''}</div><div class="mut">${esc(s.descr||'')}</div><div class="chips">${ch.map(c=>`<span>${c}</span>`).join('')}</div></div>
-    <button class="btn pbuy" onclick="buy('${s.id}')" ${o||g<gp?'disabled':''}>${o?'Куплено ✓':gp+' 💎'}</button></div>`}).join('')}
+    <div class="pact"><button class="btn pbuy" onclick="buy('${s.id}')" ${o||g<gp?'disabled':''}>${o?'Куплено ✓':gp+' 💎'}</button><button class="btn s pgift" onclick="gift('${s.id}')" ${g<gp?'disabled':''}>🎁 Подарить</button></div></div>`}).join('')}
  if(tab=='inv'){const inv=[...S.inv].sort((a,b)=>b.rarity-a.rarity);h+=`<div class="card"><div class="invh"><b>🎒 Инвентарь</b><span>${inv.reduce((a,i)=>a+i.cnt,0)} шт · ${inv.length} видов</span></div><div class="inv">${inv.map(i=>`<div class="iv" style="--c:${RC[i.rarity]}">${emo(i.item)}<i>x${i.cnt}</i></div>`).join('')||'<span class="mut">Пока пусто, открой кейс</span>'}</div></div>`}
  if(tab=='top'){const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});
   h+=`<div class="tp"><div class="tph"><div class="ttl">🏆 Топ игроков</div></div><div class="mut" style="margin:0 4px 6px">По количеству монет</div><div id="tl">${topHTML(data)}</div></div>`}
@@ -349,7 +351,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
 setInterval(()=>{if(S&&!document.hidden){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
 setInterval(async()=>{if(!S||busy||document.hidden)return;try{if(!ONL)await goOnline();const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
+ const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
 setInterval(()=>{if(S&&!busy&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('me').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
