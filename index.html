@@ -237,7 +237,7 @@ if(!navigator.onLine)setOff(true);
 async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;CUR=null;return render()}
  if(CUR&&CUR!==session.user.id){const t=tab;resetState();tab='case'}CUR=session.user.id;if(!ONL)await goOnline();
  if(ADM===null){for(let t=0;t<3&&ADM===null;t++){const r=await sb.rpc('is_admin');if(!r.error){ADM=!!r.data;if(ADM){const o=await sb.rpc('is_owner');OWN=!o.error&&!!o.data}}else await new Promise(z=>setTimeout(z,500))}}
- const d=await rpc('me');if(d){S=d;coins=d.p.coins;render()}}
+ const d=await rpc('me');if(d){S=d;syncCoins(d);render()}}
 const DISC=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.discount||0),0),50)/100:0;
 const caseCost=n=>Math.floor(100*n*(1-DISC()));
 const upCost=(k,l)=>Math.floor((k=='luck'?200*1.6**l:50*1.5**l)*(1-DISC()));
@@ -262,15 +262,20 @@ async function openCase(){if(busy)return;if(coins<caseCost(mult))return err('Н�
  const d=await rpc('open_case',{n:mult});if(!d){busy=false;lockUI(false);return}
  const dur=ST.fast?1.2:4.6;await Promise.all(d.res.map((x,i)=>spinRow(i,x,dur+i*.25,i==0)));
  const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);const gt=d.res.reduce((a,x)=>a+(x.gems||0),0);if(gt)gemToast(gt);
- busy=false;S=d.me;coins=S.p.coins;render(true)}
+ busy=false;S=d.me;syncCoins(S);render(true)}
 function gemToast(n){const e=document.createElement('div');e.className='gt';e.textContent='💎 +'+n;document.body.appendChild(e);beep(1200,.12,'sine',.12);setTimeout(()=>e.remove(),2200)}
+/* синхронизация монет с сервером: coins = base + доход*(серверное время - last_tick), как в топе */
+let BASE=null,OFFS=null,OFFR=1e9,OFFT0=0;
+const acc=(r,e)=>r*(Math.min(e,.5)+.5*Math.max(e-.5,0));
+const live=()=>{if(!BASE)return coins;const e=Math.max(((OFFS==null?BASE.recv:Date.now()+OFFS)-BASE.srv)/1000,0);return Math.min(BASE.c+acc(BASE.rate,e),9.99e35)};
+function syncCoins(d){BASE={c:d.p.coins,rate:d.rate,srv:d.srv!=null?d.srv*1000:Date.now(),recv:Date.now()};if(d.srv==null)OFFS=null;coins=live()}
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
- try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}finally{UPB=false}}
+ try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;syncCoins(d);beep(800,.15);render()}}finally{UPB=false}}
 async function gift(id){if(UPB)return;const t=await ask('Ник или ID игрока, которому подарить пасс');if(!t)return;UPB=true;sfxClick();
- try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;coins=S.p.coins;sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
+ try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;syncCoins(S);sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
 async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
- try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;coins=d.p.coins;sfxWin(5);render()}}finally{UPB=false}}
+ try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;syncCoins(d);sfxWin(5);render()}}finally{UPB=false}}
 /* ---------- настройки (аватар) ---------- */
 const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾','🐧','🦉','🐺','🐱','🐶','🦋','🐻','🐨','🐵','🦖','👻','💀','🔥','⭐'];
 const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
@@ -322,8 +327,8 @@ const topHTML=d=>{d=d||[];if(!d.length)return '<div class="card tem mut">Пок�
 let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB)return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
 setInterval(refreshTop,500);
 /* ---------- интерфейс ---------- */
-const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)+' 🪙'}</button></div>
-  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+1 монета/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)+' 🪙'}</button></div></div>`};
+const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" data-cost="${lc}" data-max="${lm?1:0}" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)+' 🪙'}</button></div>
+  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+1 монета/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" data-cost="${ic}" data-max="${im?1:0}" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)+' 🪙'}</button></div></div>`};
 let TL=0;
 function goTab(k){if(busy)return;if(tab==k&&Date.now()-TL<4000)return;TL=Date.now();tab=k;sfxClick();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
@@ -361,10 +366,10 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  const T=[['case','🎁','Кейсы'],['shop','🎫','Магазин'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" data-k="${k}" onclick="goTab('${k}')"><i>${i}</i><span>${t}</span></button>`).join('')}</nav>`;
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
-setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
+setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
-let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const r=await sb.rpc('me');if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}finally{POLL=false}},500);
+let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+ const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('me').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
