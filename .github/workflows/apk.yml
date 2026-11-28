@@ -13,13 +13,18 @@ jobs:
         run: |
           mkdir -p www assets
           cp index.html www/index.html
+          sed -i "s/__VER__/${{ github.run_number }}/" www/index.html
           for f in icon.png splash.png splash-dark.png; do [ -f "$f" ] && cp "$f" assets/ || true; done
-      - name: Постоянный ключ подписи (APK ставится поверх старого)
-        run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
+      - name: Постоянный ключ подписи из секрета (APK ставится поверх старого)
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KS" ] || { echo "Нет секрета KEYSTORE_BASE64"; exit 1; }
+          mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore
       - run: npm install
       - run: npx cap add android
       - name: Номер версии растёт с каждой сборкой
-        run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+        run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"${{ github.run_number }}\"/" android/app/build.gradle
       - run: npx @capacitor/assets generate --android
         continue-on-error: true
       - run: npx cap sync android
