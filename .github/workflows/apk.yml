@@ -15,21 +15,47 @@ jobs:
           cp index.html www/index.html
           sed -i "s/__VER__/${{ github.run_number }}/" www/index.html
           for f in icon.png splash.png splash-dark.png; do [ -f "$f" ] && cp "$f" assets/ || true; done
-      - name: Постоянный ключ подписи из секрета (APK ставится поверх старого)
+      - name: Ключ подписи из секретов
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.KEY_ALIAS }}
+          KP: ${{ secrets.KEY_PASSWORD }}
         run: |
-          [ -n "$KS" ] || { echo "Нет секрета KEYSTORE_BASE64"; exit 1; }
-          mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore
+          for v in KS KSP KA KP; do [ -n "${!v}" ] || { echo "Нет секрета для $v (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)"; exit 1; }; done
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          { echo "KS_PATH=$RUNNER_TEMP/release.jks"; echo "KSP=$KSP"; echo "KA=$KA"; echo "KP=$KP"; } >> $GITHUB_ENV
       - run: npm install
       - run: npx cap add android
       - name: Номер версии растёт с каждой сборкой
         run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"${{ github.run_number }}\"/" android/app/build.gradle
       - run: npx @capacitor/assets generate --android
         continue-on-error: true
+      - name: Подпись release в gradle
+        env:
+          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.KEY_ALIAS }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv('KS_PATH'))
+                      storePassword System.getenv('KSP')
+                      keyAlias System.getenv('KA')
+                      keyPassword System.getenv('KP')
+                  }
+              }
+              buildTypes {
+                  release { signingConfig signingConfigs.release }
+              }
+          }
+          GRADLE
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: Gacha-Simulator-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
