@@ -216,7 +216,7 @@ async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
 let ONL=false;async function goOnline(){ONL=true;try{await Promise.race([sb.rpc('go_online'),new Promise(z=>setTimeout(z,4000))])}catch(e){}}
 function resetState(){ONL=false;S=null;ADM=null;OWN=false;busy=false;UPB=false;tab='case';admSel=null;admView='p';admQ='';ADMPL=[];RQ=Promise.resolve();$('#modal').style.display='none';$('#dlg').style.display='none';document.body.classList.remove('nos')}
 let CUR=null;
-async function logout(){if(S){try{await sb.rpc('me')}catch(e){}}try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;render(true)}
+async function logout(){if(S){ONL=false;try{await sb.rpc('go_offline')}catch(e){}}try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;render(true)}
 /* ---------- данные ---------- */
 async function kick(m){try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
 let RQ=Promise.resolve(),LAST=0;const THR=['open_case','upgrade','buy_pass','gift_pass'];
@@ -266,8 +266,8 @@ async function openCase(){if(busy)return;if(coins<caseCost(mult))return err('Н�
 function gemToast(n){const e=document.createElement('div');e.className='gt';e.textContent='💎 +'+n;document.body.appendChild(e);beep(1200,.12,'sine',.12);setTimeout(()=>e.remove(),2200)}
 /* синхронизация монет с сервером: coins = base + доход*(серверное время - last_tick), как в топе */
 let BASE=null,OFFS=null,OFFR=1e9,OFFT0=0;
-const acc=(r,e)=>r*(Math.min(e,.5)+.5*Math.max(e-.5,0));
-const live=()=>{if(!BASE)return coins;const e=Math.max(((OFFS==null?BASE.recv:Date.now()+OFFS)-BASE.srv)/1000,0);return Math.min(BASE.c+acc(BASE.rate,e),9.99e35)};
+const acc=(r,e)=>r*Math.min(e,3);
+const live=()=>{if(!BASE)return coins;const e=Math.max(((OFFS==null?Date.now():Date.now()+OFFS)-BASE.srv)/1000,0);return Math.min(BASE.c+acc(BASE.rate,e),9.99e35)};
 function syncCoins(d){BASE={c:d.p.coins,rate:d.rate,srv:d.srv!=null?d.srv*1000:Date.now(),recv:Date.now()};if(d.srv==null)OFFS=null;coins=live()}
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
@@ -371,9 +371,9 @@ const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d
 let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
  const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
-const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('me').then(()=>{},()=>{})}catch(e){}}};
+const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('go_offline').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
-window.addEventListener('pagehide',goOffline);
+window.addEventListener('pagehide',goOffline);document.addEventListener('pause',goOffline);
 const T0=Date.now();let bootDone=false;
 function hideBoot(){if(bootDone)return;bootDone=true;const b=$('#boot');if(!b)return;setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),600)},Math.max(0,1200-(Date.now()-T0)))}
 setTimeout(hideBoot,8000);
