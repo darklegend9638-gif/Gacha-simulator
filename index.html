@@ -55,8 +55,11 @@ nav button{background:none;padding:9px 0;font-size:11px;border-radius:24px;color
 nav button.on{background:var(--c2);color:#fff}
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:10}
 #modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90%;overflow:auto}
+#dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:30;padding:20px;backdrop-filter:blur(4px)}
+.dbox{width:100%;max-width:340px;background:linear-gradient(180deg,#272c68,#171a3b);border:1px solid #ffffff22;border-radius:26px;padding:20px;box-shadow:0 20px 60px #000a}
+.dt{font-family:Unbounded;font-weight:800;font-size:18px;margin-bottom:8px}.dx{color:#c9ccf0;font-size:15px;margin-bottom:6px}.dbtn{display:flex;gap:8px;margin-top:12px}
 input[type=range]{padding:0;accent-color:#8b5cf6;height:30px}
-</style></head><body><div id="app"></div><div id="modal" onclick="if(event.target==this)closeSet()"><div class="box" id="mb"></div></div>
+</style></head><body><div id="app"></div><div id="dlg"></div><div id="modal" onclick="if(event.target==this)closeSet()"><div class="box" id="mb"></div></div>
 <script>
 const SB_URL='https://mzhhdepeossvtffpmvug.supabase.co', SB_KEY='sb_publishable_Q08bj2etjFTriwK9dHJJPw_eN6avF6w';
 let sb;try{if(SB_URL.startsWith('http'))sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
@@ -67,7 +70,8 @@ const CH=[50,25,12,7,3.5,1.5,.7,.25,.05];
 const NAMES=[["🪵 Щепка","🥄 Ложка","🧦 Носок"],["🍎 Яблоко","🔑 Ключ","🕯 Свеча"],["🛡 Щит","📜 Свиток","🧪 Зелье"],["⚔️ Меч","💍 Кольцо","🏹 Лук"],["🔮 Шар","👑 Корона","🦅 Грифон"],["🐉 Дракон","🔥 Феникс","⚡ Молния"],["🌑 Тень","🗝 Реликвия","👁 Око"],["😇 Ангел","☀️ Солнце","✨ Свет"],["🌌 Галактика","🪐 Планета","💫 Комета"]];
 const NICK=/^[A-Za-z0-9_А-Яа-яЁё]{3,16}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f=n=>n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':n.toFixed(1);
+const f=n=>Math.floor(n).toLocaleString('ru-RU').replace(/\u00a0|\u202f/g,' ');
+const fr=n=>n>=100?f(n):String(Math.round(n*10)/10);
 const emo=it=>it.split(' ')[0], nm=it=>it.slice(it.indexOf(' ')+1);
 let ST=Object.assign({mv:.6,sfx:true,fast:false},(()=>{try{return JSON.parse(localStorage.getItem('gs'))||{}}catch(e){return{}}})());
 const sv=()=>{try{localStorage.setItem('gs',JSON.stringify(ST))}catch(e){}};
@@ -94,7 +98,15 @@ document.addEventListener('pointerdown',()=>{try{startMusic()}catch(e){}},{passi
 document.addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- вход ---------- */
 const hex=s=>Array.from(new TextEncoder().encode(s.toLowerCase())).map(b=>b.toString(16).padStart(2,'0')).join('');
-function err(m){sfxErr();alert(m)}
+let DL=null;
+function dlg(o){return new Promise(res=>{if(DL)DL(null);DL=res;const d=$('#dlg');
+ d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk">OK</button></div></div>`;
+ d.style.display='flex';const done=v=>{d.style.display='none';DL=null;res(v)};
+ $('#dk').onclick=()=>done(o.input?$('#di').value:true);const n=$('#dn');if(n)n.onclick=()=>done(o.input?null:false);
+ if(o.input)setTimeout(()=>$('#di').focus(),60)})}
+const err=m=>{sfxErr();return dlg({title:'Упс…',text:m})};
+const ask=(t,def)=>dlg({title:'Введите значение',text:t,input:1,def,cancel:1});
+const yes=t=>dlg({title:'Подтверждение',text:t,cancel:1});
 async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
  if(!NICK.test(u))return err('Ник: 3-16 символов, буквы, цифры, _');
  if(p.length<6)return err('Пароль от 6 символов');
@@ -155,18 +167,21 @@ async function admHTML(){
  <button class="s" onclick="admGive(${x.public_id})">+/- монеты</button><div class="gap"></div><button class="s" onclick="admLv(${x.public_id},${x.luck},${x.income})">Уровни</button><div class="gap"></div>
  <button class="s" onclick="admPass(${x.public_id})">Выдать пасс</button><div class="gap"></div><button class="s" onclick="admBan(${x.public_id},${!x.banned})">${x.banned?'Разбанить':'Бан'}</button><div class="gap"></div>
  <button class="s" onclick="admReset(${x.public_id})">Сброс игрока</button></div>`).join('')}
-async function admGive(id){const a=parseFloat(prompt('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});render()}
-async function admLv(id,l,i){const a=prompt('Уровень удачи',l),b=prompt('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});render()}
-async function admPass(id){const a=prompt('ID пасса: vip, luck, gold, astral');if(a){await rpc('admin_give_pass',{pid:id,pass:a});render()}}
-async function admBan(id,fl){const r=fl?prompt('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});render()}
-async function admReset(id){if(confirm('Сбросить игрока #'+id+'?')){await rpc('admin_reset',{pid:id});render()}}
+async function admGive(id){const a=parseFloat(await ask('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});render()}
+async function admLv(id,l,i){const a=await ask('Уровень удачи',l),b=await ask('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});render()}
+async function admPass(id){const a=await ask('ID пасса: vip, luck, gold, astral');if(a){await rpc('admin_give_pass',{pid:id,pass:a});render()}}
+async function admBan(id,fl){const r=fl?await ask('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});render()}
+async function admReset(id){if(await yes('Сбросить игрока #'+id+'?')){await rpc('admin_reset',{pid:id});render()}}
+const topHTML=d=>(d||[]).map((r,i)=>`<div class="row" style="${S&&r.public_id==S.p.public_id?'background:#ffffff12;border-radius:12px;padding:6px 8px':''}"><span>${i+1}. ${esc(r.username)} <small class="mut">#${r.public_id}</small> <small style="color:${RC[Math.max(r.best,0)]}">${r.best>=0?RN[r.best]:''}</small></span><b>${topKind=='opened'?r.opened:topKind=='best'?(RN[r.best]||'-'):f(r.coins)}</b></div>`).join('');
+async function refreshTop(){if(tab!='top'||!S||busy)return;const {data}=await sb.rpc('top_players',{kind:topKind,lim:50});const e=$('#tl');if(e&&tab=='top')e.innerHTML=topHTML(data)}
+setInterval(refreshTop,3000);
 /* ---------- интерфейс ---------- */
 async function render(){const A=$('#app');
  if(!sb){A.innerHTML='<div class="card">Не настроен Supabase</div>';return}
  if(!S){A.innerHTML=`<div class="card" style="margin-top:12vh"><div class="logo f" style="font-size:28px">Gacha<span>UP</span></div><p class="mut">Вход или регистрация</p>
  <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password">
  <div class="gap"></div><button class="btn" onclick="auth(false)">Войти</button><div class="gap"></div><button class="s" onclick="auth(true)">Регистрация</button></div>`;return}
- const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${f(coins)}</span></b><small>+${f(S.rate)}/сек</small></div>
+ const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${f(coins)}</span></b><small>+${fr(S.rate)}/сек</small></div>
  <div class="av" onclick="openSet()" style="background:${avc(p.username)}">${esc(p.username[0].toUpperCase())}</div></div>`;
  if(tab=='case'){idle();
   if(LIVE.length)h+=`<div class="live"><div class="lv">LIVE</div>${LIVE.map(x=>`<div class="lc" style="--c:${RC[x.rarity]}"><span>${emo(x.item)}</span><div><small>${esc(x.username)}</small><b>${esc(nm(x.item))}</b></div></div>`).join('')}</div>`;
@@ -180,12 +195,11 @@ async function render(){const A=$('#app');
   <div class="card mut" style="text-align:center">Открыто: ${p.opened} · Лучшая: ${p.best>=0?RN[p.best]:'—'}</div>`}
  if(tab=='up'){const lc=upCost('luck',p.luck),ic=upCost('income',p.income);
   h+=`<div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${Math.min(100,p.luck*2)}%"></i></div><button class="btn" onclick="up('luck')" ${coins<lc?'disabled':''}>${f(lc)} 💎</button></div>
-  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${f(S.rate)}/сек</div><div class="bar"><i style="width:${Math.min(100,p.income*2)}%"></i></div><button class="btn" onclick="up('income')" ${coins<ic?'disabled':''}>${f(ic)} 💎</button></div>`}
+  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${Math.min(100,p.income*2)}%"></i></div><button class="btn" onclick="up('income')" ${coins<ic?'disabled':''}>${f(ic)} 💎</button></div>`}
  if(tab=='shop')h+=S.shop.map(s=>{const o=p.passes.includes(s.id);return `<div class="card"><div class="ttl" style="font-size:17px">🎫 ${esc(s.name)}</div><div class="mut">${esc(s.descr)}</div><div class="gap"></div><button class="btn" onclick="buy('${s.id}')" ${o||coins<s.price?'disabled':''}>${o?'Куплено ✓':f(+s.price)+' 💎'}</button></div>`}).join('');
  if(tab=='inv'){const inv=[...S.inv].sort((a,b)=>b.rarity-a.rarity);h+=`<div class="card"><div class="inv">${inv.map(i=>`<div class="iv" style="--c:${RC[i.rarity]}">${emo(i.item)}<i>x${i.cnt}</i></div>`).join('')||'<span class="mut">Пока пусто, открой кейс</span>'}</div></div>`}
  if(tab=='top'){const {data}=await sb.rpc('top_players',{kind:topKind,lim:50});
-  h+=`<div class="tabs">${[['coins','💎 Монеты'],['best','⭐ Редкость'],['opened','🎁 Кейсы']].map(([k,t])=>`<button class="${topKind==k?'':'s'}" onclick="topKind='${k}';render()">${t}</button>`).join('')}</div>
-  <div class="card">${(data||[]).map((r,i)=>`<div class="row"><span>${i+1}. ${esc(r.username)} <small class="mut">#${r.public_id}</small> <small style="color:${RC[Math.max(r.best,0)]}">${r.best>=0?RN[r.best]:''}</small></span><b>${topKind=='opened'?r.opened:topKind=='best'?(RN[r.best]||'-'):f(r.coins)}</b></div>`).join('')}</div>`}
+  h+=`<div class="tabs">${[['coins','💎 Монеты'],['best','⭐ Редкость'],['opened','🎁 Кейсы']].map(([k,t])=>`<button class="${topKind==k?'':'s'}" onclick="topKind='${k}';render()">${t}</button>`).join('')}</div><div class="card" id="tl">${topHTML(data)}</div>`}
  if(tab=='adm'&&ADM)h+=await admHTML();
  const T=[['case','🎁','Кейсы'],['up','⬆️','Прокачка'],['shop','🎫','Пассы'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';sfxClick();render()"><span>${i}</span>${t}</button>`).join('')}</nav>`;
