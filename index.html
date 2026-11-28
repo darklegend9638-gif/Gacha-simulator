@@ -153,11 +153,11 @@ async function logout(){await sb.auth.signOut();S=null;ADM=null;closeSet();rende
 /* ---------- данные ---------- */
 async function kick(m){try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;busy=false;closeSet();$('#dlg').style.display='none';await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
 let RQ=Promise.resolve(),LAST=0;
-function rpc(n,a){const run=async()=>{let r;const w=LAST+320-Date.now();if(w>0)await new Promise(z=>setTimeout(z,w));
+function rpc(n,a,quiet){const run=async()=>{let r;const w=LAST+320-Date.now();if(w>0)await new Promise(z=>setTimeout(z,w));
  for(let t=0;t<6;t++){try{r=await sb.rpc(n,a)}catch(e){r={error:{message:String(e)}}}LAST=Date.now();const m=(r.error&&r.error.message)||'';
   if(!r.error)break;if(/слишком быстро/i.test(m)){await new Promise(z=>setTimeout(z,350));continue}
   if(/fetch|network/i.test(m)&&t<2){await new Promise(z=>setTimeout(z,400));continue}break}
- if(r.error){const m=r.error.message||'';if(/заблокирован/i.test(m)){kick(m);return null}if(/слишком быстро/i.test(m))return null;err(/fetch|network/i.test(m)?'Нет связи, попробуй ещё раз':m);return null}return r.data};
+ if(r.error){const m=r.error.message||'';if(/заблокирован/i.test(m)){kick(m);return null}if(/слишком быстро/i.test(m))return null;if(quiet&&/максимальн|уже куплен/i.test(m)){load();return null}err(/fetch|network/i.test(m)?'Нет связи, попробуй ещё раз':m);return null}return r.data};
  const p=RQ.then(run,run);RQ=p.catch(()=>{});return p}
 async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;return render()}
  if(ADM===null){const {data:a}=await sb.rpc('is_admin');ADM=!!a;if(ADM){const {data:o}=await sb.rpc('is_owner');OWN=!!o}}
@@ -185,8 +185,11 @@ async function openCase(){if(busy)return;if(coins<100*mult)return err('Не хв
  const dur=ST.fast?1.2:4.6;await Promise.all(d.res.map((x,i)=>spinRow(i,x,dur+i*.25,i==0)));
  const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);
  busy=false;S=d.me;coins=S.p.coins;render(true)}
-async function up(k){if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;sfxClick();const d=await rpc('upgrade',{kind:k});if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}
-async function buy(id){if(S.p.passes.includes(id))return;sfxClick();const d=await rpc('buy_pass',{pid:id});if(d){S=d;coins=d.p.coins;sfxWin(5);render()}}
+let UPB=false;
+async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
+ try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}finally{UPB=false}}
+async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
+ try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;coins=d.p.coins;sfxWin(5);render()}}finally{UPB=false}}
 /* ---------- настройки (аватар) ---------- */
 const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾','🐧','🦉','🐺','🐱','🐶','🦋','🐻','🐨','🐵','🦖','👻','💀','🔥','⭐'];
 const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
