@@ -11,12 +11,11 @@ input{-webkit-user-select:text;user-select:text}
 ::selection{background:transparent}
 html,body{margin:0;background:var(--bg);overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;max-width:100%}
 .live{touch-action:pan-x pan-y}.lock{pointer-events:none;opacity:.5}
-/*eye*/.pw{position:relative}.pw input{padding-right:52px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:48px;height:42px;padding:0;background:#ffffff0d;border:1px solid #ffffff18;border-radius:14px;display:grid;place-items:center;transition:background .2s,box-shadow .2s}
-.eye svg{overflow:visible}.eye .shut,.eye .lashes{opacity:1;transition:opacity .15s}.eye .lid,.eye .ball{transition:transform .25s}.eye .lid{transform-origin:24px 16px}
-.eye:not(.on) .lid{transform:scaleY(.08)}.eye:not(.on) .shut,.eye:not(.on) .lashes{opacity:1}.eye.on .shut,.eye.on .lashes{opacity:0}
-.eye.on{background:#6c63ff2e;box-shadow:0 0 18px #22d3ee66,inset 0 0 0 1px #22d3ee88}.eye.on .ball{animation:look 3s ease-in-out infinite}
-@keyframes look{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
-.eye:active{transform:translateY(-50%) scale(.93)}
+/*eye*/.pw{position:relative}.pw input{padding-right:68px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:56px;height:44px;padding:0;background:linear-gradient(135deg,#22d3ee1f,#6c63ff2e);border:1px solid #22d3ee44;border-radius:16px;display:grid;place-items:center;transition:box-shadow .25s,background .25s}
+.eye svg{overflow:visible}.eye .og{transform-origin:28px 18px;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s}.eye .cg{transition:opacity .2s .1s}
+.eye:not(.on) .og{transform:scaleY(.05);opacity:0}.eye.on .cg{opacity:0;transition-delay:0s}
+.eye.on{box-shadow:0 0 20px #22d3ee66,inset 0 0 12px #22d3ee33}.eye .rg{transform-origin:28px 18px;animation:spin 8s linear infinite}.eye .sp{animation:tw 2s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes tw{50%{opacity:.25}}.eye:active{transform:translateY(-50%) scale(.93)}
 body.nos,body.nos html{overflow:hidden}#modal,#dlg{touch-action:none;overscroll-behavior:contain}#modal .box{touch-action:pan-y;overscroll-behavior:contain}
 .pk{display:flex;justify-content:center;align-items:center;text-align:center}.pk.on{background:var(--ac)}
 .ava{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.ava button{padding:0;height:38px;font-size:22px;background:var(--c2)}.ava button.on{background:var(--ac)}
@@ -91,7 +90,7 @@ const fr=n=>n>=1000?fk(n):n>=100?f(n):String(Math.round(n*10)/10);
 const emo=it=>it.split(' ')[0], nm=it=>it.slice(it.indexOf(' ')+1);
 let ST=Object.assign({mv:.6,sfx:true,fast:false},(()=>{try{return JSON.parse(localStorage.getItem('gs'))||{}}catch(e){return{}}})());
 const sv=()=>{try{localStorage.setItem('gs',JSON.stringify(ST))}catch(e){}};
-let S=null,ADM=null,tab='case',coins=0,popup='',mult=1,busy=false,LIVE=[],IDLE=[],topKind='coins',admQ='',admSel=null,OWN=false,ADMPL=[];
+let S=null,ADM=null,tab='case',coins=0,popup='',mult=1,busy=false,LIVE=[],IDLE=[],topKind='coins',admQ='',admSel=null,OWN=false,ADMPL=[],admView='p';
 /* ---------- звук и музыка ---------- */
 let AC,MG,SG,NZ,mus=false;
 function ac(){if(AC)return AC;AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();SG=AC.createGain();MG.connect(AC.destination);SG.connect(AC.destination);MG.gain.value=ST.mv;
@@ -112,7 +111,11 @@ function startMusic(){ac().resume();if(mus)return;mus=true;
   if(s==4)tone(mf(ch[0]-24),1.2,'sine',.1,at,MG);
   if(s%2==0&&!(s==6&&Math.floor(step/8)%2))tone(mf(ch[M[s]]+12),.9,'sine',.07,at,MG);
   next+=.45;step++}},120)}
-document.addEventListener('pointerdown',()=>{try{startMusic()}catch(e){}},{passive:true});
+const tryMusic=()=>{if(!document.hidden)try{startMusic()}catch(e){}};
+document.addEventListener('pointerdown',tryMusic,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+window.addEventListener('pagehide',()=>{if(AC)AC.suspend()});
+tryMusic();
 ['#modal','#dlg'].forEach(q=>$(q).addEventListener('touchmove',e=>{if(e.target==e.currentTarget)e.preventDefault()},{passive:false}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 new MutationObserver(()=>document.body.classList.toggle('nos',$('#modal').style.display=='flex'||$('#dlg').style.display=='flex')).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
@@ -183,17 +186,22 @@ async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my
  <div class="card"><div class="row"><span>🔊 Звуки</span><button class="s" style="width:90px" onclick="ST.sfx=!ST.sfx;sv();openSet()">${ST.sfx?'Вкл':'Выкл'}</button></div>
  <div class="row"><span>⚡ Быстрая крутка</span><button class="s" style="width:90px" onclick="ST.fast=!ST.fast;sv();openSet()">${ST.fast?'Вкл':'Выкл'}</button></div></div>
  <div class="card"><div class="mut">Сменить ник (раз в сутки)</div><input id="nn" placeholder="Новый ник" maxlength="16"><button onclick="chNick()">Сменить</button></div>
- <button class="s" onclick="logout()">Выйти из аккаунта</button><div class="mut" style="text-align:center;margin-top:10px">Версия ${APP_VER.startsWith('__')?'dev':APP_VER}</div><div class="gap"></div><button class="s" onclick="closeSet()">Закрыть</button>`;$('#modal').style.display='flex'}
+ <button class="s" onclick="logout()">Выйти из аккаунта</button><div class="gap"></div><button class="s" onclick="delAcc()">Удалить аккаунт</button><div class="mut" style="text-align:center;margin-top:10px">Версия ${APP_VER.startsWith('__')?'dev':APP_VER}</div><div class="gap"></div><button class="s" onclick="closeSet()">Закрыть</button>`;$('#modal').style.display='flex'}
 function closeSet(){$('#modal').style.display='none'}
+async function delAcc(){if(!await yes('Удалить аккаунт навсегда? Весь прогресс пропадёт.'))return;const d=await rpc('delete_account');if(!d)return;try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;closeSet();await render(true);dlg({title:'Готово',text:'Аккаунт удалён. Можно создать новый.'})}
 async function chNick(){const v=$('#nn').value.trim();if(!NICK.test(v))return err('Ник: 3-16 символов, буквы, цифры, _');const d=await rpc('set_username',{nm:v});if(d){S=d;closeSet();render()}}
 /* ---------- админка ---------- */
+const AN={admin_give:'выдал монеты',admin_ban:'забанил',admin_unban:'разбанил',admin_levels:'изменил уровни',admin_pass:'выдал пасс',admin_reset:'сбросил профиль',admin_make_admin:'выдал админку',admin_del_admin:'забрал админку'};
+const ALD=x=>{const d=x.detail||{};return x.action=='admin_give'?' · '+fk(Math.abs(d.amount))+(d.amount<0?' (минус)':''):x.action=='admin_ban'&&d.reason?' · '+esc(d.reason):x.action=='admin_levels'?` · удача ${d.luck}, доход ${d.income}`:x.action=='admin_pass'?' · '+esc(d.pass):''};
 async function admHTML(){
+ if(admView=='logs'&&OWN){const l=await rpc('admin_logs')||[];return `<button class="s" onclick="admView='p';render()">Назад</button>`+(l.map(x=>`<div class="card mut">${new Date(x.at).toLocaleString('ru-RU')}<br><b style="color:#fff">${esc(x.actor||'?')}</b> ${AN[x.action]||esc(x.action)} <b style="color:#fff">${esc(x.target_name||'?')}</b>${ALD(x)}</div>`).join('')||'<div class="card mut">Пока пусто</div>')}
+ admView='p';
  const st=await rpc('admin_stats'),pl=await rpc('admin_players',{q:admQ})||[];
  if(!pl.find(x=>x.public_id==admSel))admSel=pl[0]?pl[0].public_id:null;
  ADMPL=pl;const x=pl.find(y=>y.public_id==admSel),id=x?x.public_id:0;
  let h=`<div class="card"><div class="row"><span>👥 ${st.players}</span><span>🚫 ${st.banned}</span><span>💎 ${fk(st.coins)}</span><span>🎁 ${st.opened}</span></div>
  <input placeholder="Поиск по нику" value="${esc(admQ)}" onchange="admQ=this.value;render()">
- <button class="s pk" onclick="admPick()"><span>${x?avE(x.username)+' '+esc(x.username)+(x.is_owner?' · владелец':x.is_admin?' · админ':'')+(x.banned?' · бан':''):'Нет игроков'}</span></button></div>`;
+ ${OWN?'<button class="s" onclick="admView=\'logs\';render()">Логи модераторов</button><div class="gap"></div>':''}<button class="s pk" onclick="admPick()"><span>${x?avE(x.username)+' '+esc(x.username)+(x.is_owner?' · владелец':x.is_admin?' · админ':'')+(x.banned?' · бан':''):'Нет игроков'}</span></button></div>`;
  if(x)h+=`<div class="card"><b>${avE(x.username)} ${esc(x.username)}</b> ${x.is_owner?'👑 владелец':x.is_admin?'🛠 админ':''} ${x.banned?'🚫 '+esc(x.ban_reason):''}
  <div class="mut">💎 ${fk(x.coins)} · 🍀${x.luck} · 💰${x.income} · кейсов ${x.opened} · ${esc((x.passes||[]).join(', '))||'без пассов'}</div><div class="gap"></div>
  <button class="s" onclick="admGive(${id})">+/- монеты</button><div class="gap"></div><button class="s" onclick="admLv(${id},${x.luck},${x.income})">Уровни</button><div class="gap"></div>
@@ -201,12 +209,12 @@ async function admHTML(){
  <button class="s" onclick="admReset(${id})">Сброс игрока</button>${OWN&&!x.is_owner?`<div class="gap"></div><button onclick="admRole(${id},${!x.is_admin})">${x.is_admin?'Забрать админку':'Выдать админку'}</button>`:''}</div>`;
  return h}
 function admPick(){sfxClick();$('#mb').innerHTML='<h3 style="margin-top:0">Выбери игрока</h3>'+ADMPL.map(y=>`<button class="s pk ${y.public_id==admSel?'on':''}" style="margin-bottom:6px" onclick="admSel=${y.public_id};closeSet();render()"><span>${avE(y.username)} ${esc(y.username)}${y.is_owner?' · владелец':y.is_admin?' · админ':''}${y.banned?' · бан':''}</span></button>`).join('')+'<button class="s" onclick="closeSet()">Закрыть</button>';$('#modal').style.display='flex'}
-async function admRole(id,fl){if(await yes((fl?'Выдать':'Забрать')+' админку у #'+id+'?')){await rpc('admin_set_admin',{pid:id,flag:fl});render()}}
-async function admGive(id){const a=parseFloat(await ask('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});render()}
-async function admLv(id,l,i){const a=await ask('Уровень удачи',l),b=await ask('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});render()}
-async function admPass(id){const a=await ask('ID пасса: vip, luck, gold, astral');if(a){await rpc('admin_give_pass',{pid:id,pass:a});render()}}
-async function admBan(id,fl){const r=fl?await ask('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});render()}
-async function admReset(id){if(await yes('Сбросить игрока #'+id+'?')){await rpc('admin_reset',{pid:id});render()}}
+async function admRole(id,fl){if(await yes((fl?'Выдать':'Забрать')+' админку у #'+id+'?')){await rpc('admin_set_admin',{pid:id,flag:fl});await load()}}
+async function admGive(id){const a=parseFloat(await ask('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});await load()}
+async function admLv(id,l,i){const a=await ask('Уровень удачи',l),b=await ask('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});await load()}
+async function admPass(id){const a=await ask('ID пасса: vip, luck, gold, astral');if(a){await rpc('admin_give_pass',{pid:id,pass:a});await load()}}
+async function admBan(id,fl){const r=fl?await ask('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});await load()}
+async function admReset(id){if(await yes('Сбросить игрока #'+id+'?')){await rpc('admin_reset',{pid:id});await load()}}
 const MED=['🥇','🥈','🥉'];
 const topHTML=d=>(d||[]).map((r,i)=>`<div class="row" style="${S&&r.public_id==S.p.public_id?'background:#ffffff12;border-radius:12px;padding:6px 8px':''}"><span><span class="medal">${i<3?MED[i]:(i+1)+'.'}</span> ${esc(r.username)}</span><b>${fk(r.coins)}</b></div>`).join('');
 async function refreshTop(){if(tab!='top'||!S||busy)return;const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top')e.innerHTML=topHTML(data)}
@@ -215,7 +223,9 @@ setInterval(refreshTop,3000);
 async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')return;
  if(!sb){A.innerHTML='<div class="card">Не настроен Supabase</div>';return}
  if(!S){A.innerHTML=`<div class="card" style="margin-top:12vh"><div class="logo f" style="font-size:28px">Gacha<span>UP</span></div><p class="mut">Вход или регистрация</p>
- <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><div class="pw"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye" onclick="eye(this)" aria-label="Показать пароль"><svg viewBox="0 0 48 32" width="34" height="24"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient><radialGradient id="ig" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#67e8f9"/><stop offset="1" stop-color="#6c63ff"/></radialGradient></defs><g class="lid"><path d="M3 16C10 5 38 5 45 16C38 27 10 27 3 16Z" fill="#ffffff0d" stroke="url(#eg)" stroke-width="2.6" stroke-linejoin="round"/><g class="ball"><circle cx="24" cy="16" r="7.5" fill="url(#ig)"/><circle cx="24" cy="16" r="3.2" fill="#10122b"/><circle cx="26.4" cy="13.6" r="1.7" fill="#fff"/></g></g><path class="shut" d="M5 17C13 25 35 25 43 17" fill="none" stroke="url(#eg)" stroke-width="3" stroke-linecap="round"/><g class="lashes" stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round"><path d="M13 22l-3 4M24 24.5V29M35 22l3 4"/></g></svg></button></div>
+ <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><div class="pw"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye" onclick="eye(this)" aria-label="Показать пароль"><svg viewBox="0 0 56 36" width="40" height="26"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><radialGradient id="ig" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#e0f9ff"/><stop offset=".3" stop-color="#38bdf8"/><stop offset=".7" stop-color="#6c63ff"/><stop offset="1" stop-color="#3b2a9a"/></radialGradient></defs>
+<g class="cg"><path d="M5 19C15 29 41 29 51 19" fill="none" stroke="url(#eg)" stroke-width="3" stroke-linecap="round"/><g stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round"><path d="M14 25l-3 4M22 27.5l-1.5 4.5M34 27.5l1.5 4.5M42 25l3 4"/></g><path class="sp" d="M46 9v6M43 12h6" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/></g>
+<g class="og"><path d="M3 18C13 3 43 3 53 18C43 33 13 33 3 18Z" fill="#22d3ee14" stroke="url(#eg)" stroke-width="2.6" stroke-linejoin="round"/><circle class="rg" cx="28" cy="18" r="11.5" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="3 4"/><circle cx="28" cy="18" r="9" fill="url(#ig)"/><circle cx="28" cy="18" r="3.8" fill="#0b0d26"/><circle cx="30.6" cy="15.2" r="2" fill="#fff"/><circle cx="25.4" cy="21" r=".9" fill="#fff" fill-opacity=".7"/></g></svg></button></div>
  <div class="gap"></div><button class="btn" onclick="auth(false)">Войти</button><div class="gap"></div><button class="btn s" onclick="auth(true)">Регистрация</button></div>`;return}
  const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${fk(coins)}</span></b><small>+${fr(S.rate)}/сек</small></div>
  <div class="av" onclick="openSet()" style="background:${avc(p.username)}">${avE(p.username)}</div></div>`;
@@ -240,7 +250,9 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()">${t}</button>`).join('')}</nav>`;
  A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S){coins=Math.min(coins+S.rate/10,9.99e35);const c=$('#c');if(c)c.textContent=fk(coins)}},100);
-setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error&&/заблокирован/i.test(r.error.message||''))kick(r.error.message)}catch(e){}},6000);
+const SIGN=d=>[d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
+setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+ const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
 setInterval(()=>{if(S&&!busy&&!$('#modal').style.display.includes('flex'))load()},30000);
 if(sb)load();else render();
 </script></body></html>
