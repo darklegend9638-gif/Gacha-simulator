@@ -61,7 +61,7 @@ h3{margin:18px 4px 6px;font-size:18px}
 .bar{height:8px;border-radius:8px;background:#0006;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6c63ff,#22d3ee)}
 .tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{padding:9px 4px;font-size:12px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:496px;display:flex;gap:2px;padding:6px;background:#161939ee;backdrop-filter:blur(14px);border:1px solid #ffffff18;border-radius:30px;z-index:5}
-nav button{background:none;padding:13px 0;font-size:11px;border-radius:24px;color:var(--mut);line-height:1.3}
+nav button{flex:1 1 0;min-width:0;white-space:nowrap;background:none;padding:13px 0;font-size:10.5px;border-radius:24px;color:var(--mut);line-height:1.3}
 nav button.on{background:var(--c2);color:#fff}
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;padding:16px;z-index:10}
 #modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px;padding:18px 16px;max-height:100%;overflow:auto}
@@ -314,11 +314,11 @@ const VB='<span class="vip">VIP</span>',isV=r=>r&&(r.vip||(r.passes||[]).include
 const topHTML=d=>{d=d||[];if(!d.length)return '<div class="card tem mut">Пока никого нет</div>';
  const me=r=>S&&r.public_id==S.p.public_id,C=['#fbbf24','#cbd5e1','#f59e0b'],
   av=r=>`<div class="ta" style="background:${avc(r.username)}">${avE(r.username)}</div>`;
- const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}">${i==0?'<span class="cr">👑</span>':''}${avE(r.username)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}</div><div class="pv">${fk(r.coins)} 🪙</div><div class="pb">${i+1}</div></div>`}).join('');
- const rest=d.slice(3).map((r,k)=>`<div class="tr ${me(r)?'me':''}"><span class="rk">${k+4}</span>${av(r)}<span class="tn">${esc(r.username)}${isV(r)?VB:''}${me(r)?'<i>ты</i>':''}</span><b>${fk(r.coins)} 🪙</b></div>`).join('');
+ const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}">${i==0?'<span class="cr">👑</span>':''}${avE(r.username)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}</div><div class="pv">${fk(me(r)?coins:r.coins)} 🪙</div><div class="pb">${i+1}</div></div>`}).join('');
+ const rest=d.slice(3).map((r,k)=>`<div class="tr ${me(r)?'me':''}"><span class="rk">${k+4}</span>${av(r)}<span class="tn">${esc(r.username)}${isV(r)?VB:''}${me(r)?'<i>ты</i>':''}</span><b>${fk(me(r)?coins:r.coins)} 🪙</b></div>`).join('');
  return `<div class="card"><div class="pod">${pod}</div></div>${rest?`<div class="card" style="padding:8px">${rest}</div>`:''}`};
-async function refreshTop(){if(tab!='top'||!S||busy)return;const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top')e.innerHTML=topHTML(data)}
-setInterval(refreshTop,3000);
+let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB)return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
+setInterval(refreshTop,500);
 /* ---------- интерфейс ---------- */
 const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)+' 🪙'}</button></div>
   <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+1 монета/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)+' 🪙'}</button></div></div>`};
@@ -361,8 +361,8 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=Math.min(coins+S.rate/10,9.99e35);if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins)}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
-setInterval(async()=>{if(!S||busy||OFF||document.hidden)return;try{if(!ONL)await goOnline();const r=await sb.rpc('me');if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
+let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const r=await sb.rpc('me');if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+ const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('me').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
