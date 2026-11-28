@@ -18,7 +18,7 @@ html,body{margin:0;background:var(--bg);overflow-x:hidden;overscroll-behavior-x:
 @keyframes look{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
 .eye:active{transform:translateY(-50%) scale(.93)}
 body.nos,body.nos html{overflow:hidden}#modal,#dlg{touch-action:none;overscroll-behavior:contain}#modal .box{touch-action:pan-y;overscroll-behavior:contain}
-.pk{display:flex;justify-content:space-between;align-items:center;text-align:left}.pk.on{background:var(--ac)}
+.pk{display:flex;justify-content:center;align-items:center;text-align:center}.pk.on{background:var(--ac)}
 .ava{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.ava button{padding:0;height:38px;font-size:22px;background:var(--c2)}.ava button.on{background:var(--ac)}
 select{width:100%;padding:14px;margin:5px 0;border-radius:14px;border:1px solid #ffffff14;background:var(--c2);color:#fff;font:inherit;font-size:16px}
 button.btn.s{box-shadow:none;background:var(--c2)}
@@ -33,7 +33,7 @@ body{color:#fff;font-family:Manrope,system-ui,sans-serif;font-weight:700;padding
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;border:2px solid #ffffff30}
 .card{background:linear-gradient(180deg,#1e2250,#171a3b);border:1px solid #ffffff10;border-radius:24px;padding:14px;margin:10px 0}
 .mut{color:var(--mut);font-size:13px}
-button{font:inherit;font-weight:800;background:linear-gradient(90deg,#6c63ff,#8b5cf6);color:#fff;border:0;border-radius:16px;padding:12px 16px;width:100%}
+button{font:inherit;font-family:Unbounded,Manrope,sans-serif;font-weight:600;text-align:center;background:linear-gradient(90deg,#6c63ff,#8b5cf6);color:#fff;border:0;border-radius:16px;padding:12px 16px;width:100%}
 button.s{background:var(--c2)}button:disabled{opacity:.4}button:active{transform:scale(.98)}
 .btn{border-radius:999px;padding:16px;font-size:15px;box-shadow:0 6px 24px #6c63ff66}
 input{width:100%;padding:14px;margin:5px 0;border-radius:14px;border:1px solid #ffffff14;background:var(--c2);color:#fff;font:inherit;font-size:16px}
@@ -52,7 +52,7 @@ h3{margin:18px 4px 6px;font-size:18px}
 .t.win{transform:scale(1.1);box-shadow:inset 0 0 0 3px #fff,0 0 28px var(--c)}
 .mid{position:absolute;top:0;bottom:0;left:50%;width:92px;margin-left:-46px;border:2px solid #ffffff50;border-radius:20px;background:#ffffff0c;pointer-events:none}
 .ch{display:flex;gap:8px;margin-top:12px;justify-content:space-between}
-.cb{width:44px;height:44px;border-radius:50%;padding:0;background:var(--c2);color:var(--mut);font-size:15px;flex:none}
+.cb{flex:1;height:44px;border-radius:999px;padding:0 4px;background:var(--c2);color:var(--mut);font-size:12px}
 .cb.on{background:var(--ac);color:#fff}
 .res{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .it{padding:6px 10px;border-radius:12px;border:2px solid var(--c);color:var(--c);background:#0003;font-size:13px}
@@ -64,10 +64,10 @@ h3{margin:18px 4px 6px;font-size:18px}
 .bar{height:8px;border-radius:8px;background:#0006;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6c63ff,#22d3ee)}
 .tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{padding:9px 4px;font-size:12px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:496px;display:flex;gap:2px;padding:6px;background:#161939ee;backdrop-filter:blur(14px);border:1px solid #ffffff18;border-radius:30px;z-index:5}
-nav button{background:none;padding:9px 0;font-size:11px;border-radius:24px;color:var(--mut);line-height:1.3}nav button span{display:block;font-size:19px}
+nav button{background:none;padding:13px 0;font-size:10px;border-radius:24px;color:var(--mut);line-height:1.3}
 nav button.on{background:var(--c2);color:#fff}
-#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:10}
-#modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90%;overflow:auto}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;padding:16px;z-index:10}
+#modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px;padding:18px 16px;max-height:100%;overflow:auto}
 #dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:30;padding:20px;backdrop-filter:blur(4px)}
 .dbox{width:100%;max-width:340px;background:linear-gradient(180deg,#272c68,#171a3b);border:1px solid #ffffff22;border-radius:26px;padding:20px;box-shadow:0 20px 60px #000a}
 .dt{font-family:Unbounded;font-weight:800;font-size:18px;margin-bottom:8px}.dx{color:#c9ccf0;font-size:15px;margin-bottom:6px}.dbtn{display:flex;gap:8px;margin-top:12px}
@@ -111,6 +111,7 @@ function startMusic(){ac().resume();if(mus)return;mus=true;
   if(s%2==0&&!(s==6&&Math.floor(step/8)%2))tone(mf(ch[M[s]]+12),.9,'sine',.07,at,MG);
   next+=.45;step++}},120)}
 document.addEventListener('pointerdown',()=>{try{startMusic()}catch(e){}},{passive:true});
+['#modal','#dlg'].forEach(q=>$(q).addEventListener('touchmove',e=>{if(e.target==e.currentTarget)e.preventDefault()},{passive:false}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 new MutationObserver(()=>document.body.classList.toggle('nos',$('#modal').style.display=='flex'||$('#dlg').style.display=='flex')).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
 /* ---------- вход ---------- */
@@ -120,6 +121,7 @@ let DL=null;
 function dlg(o){return new Promise(res=>{if(DL)DL(null);DL=res;const d=$('#dlg');
  d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk">OK</button></div></div>`;
  d.style.display='flex';const done=v=>{d.style.display='none';DL=null;res(v)};
+ ['#dk','#dn'].forEach(q=>{const e=$(q);if(e)e.addEventListener('pointerdown',ev=>ev.preventDefault())});
  $('#dk').onclick=()=>done(o.input?$('#di').value:true);const n=$('#dn');if(n)n.onclick=()=>done(o.input?null:false);
  if(o.input)setTimeout(()=>$('#di').focus(),60)})}
 const err=m=>{sfxErr();return dlg({title:'Упс…',text:m})};
@@ -157,7 +159,7 @@ function spinRow(i,x,dur,ticks){const st=$('#st'+i),W=st.parentElement.clientWid
  st.style.transition=`transform ${dur}s cubic-bezier(.08,.6,.12,1)`;st.style.transform=`translateX(${-(center(36,W)+(Math.random()*50-25))}px)`;
  if(ticks)for(let k=0;k<24;k++)setTimeout(()=>beep(650+Math.random()*120,.03,'square',.05),dur*1000*(1-Math.pow(1-k/24,2.4)));
  return new Promise(r=>setTimeout(()=>{st.children[36].classList.add('win');IDLE[i]=tl.slice(29,44);r()},dur*1000+150))}
-function lockUI(v){const r=$('#roll');if(r){r.disabled=v;r.textContent=v?'Крутим…':'Открыть за '+100*mult+' 💎'}['.ch','nav','.hdr .av','.res'].forEach(q=>{const e=$(q);if(e)e.classList.toggle('lock',v)})}
+function lockUI(v){const r=$('#roll');if(r){r.disabled=v;r.textContent=v?'Крутим…':'Открыть за '+100*mult}['.ch','nav','.hdr .av','.res'].forEach(q=>{const e=$(q);if(e)e.classList.toggle('lock',v)})}
 async function openCase(){if(busy)return;if(coins<100*mult)return err('Не хватает монет');busy=true;popup='';sfxClick();lockUI(true);
  document.querySelectorAll('.win').forEach(e=>e.classList.remove('win'));
  const d=await rpc('open_case',{n:mult});if(!d){busy=false;lockUI(false);return}
@@ -165,11 +167,11 @@ async function openCase(){if(busy)return;if(coins<100*mult)return err('Не хв
  const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);
  popup=d.res.map(x=>`<span class="it" style="--c:${RC[x.rarity]}">${esc(x.item)} · ${RN[x.rarity]}</span>`).join('');
  busy=false;S=d.me;coins=S.p.coins;render(true)}
-async function up(k){sfxClick();const d=await rpc('upgrade',{kind:k});if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}
+async function up(k){if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;sfxClick();const d=await rpc('upgrade',{kind:k});if(d){S=d;coins=d.p.coins;beep(800,.15);render()}}
 async function buy(id){if(S.p.passes.includes(id))return;sfxClick();const d=await rpc('buy_pass',{pid:id});if(d){S=d;coins=d.p.coins;sfxWin(5);render()}}
 /* ---------- настройки (аватар) ---------- */
 const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾','🐧','🦉','🐺','🐱','🐶','🦋','🐻','🐨','🐵','🦖','👻','💀','🔥','⭐'];
-const avE=n=>{if(ST.av)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
+const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
 const avc=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+60)%360} 70% 40%))`};
 async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my_rank');
  $('#mb').innerHTML=`<div class="row"><div class="ttl" style="font-size:18px"><div class="av" style="background:${avc(p.username)}">${avE(p.username)}</div><div>${esc(p.username)}<div class="mut" style="font-family:Manrope">ID ${p.public_id} · место #${rk.data??'-'}</div></div></div></div>
@@ -187,15 +189,15 @@ async function admHTML(){
  if(!pl.find(x=>x.public_id==admSel))admSel=pl[0]?pl[0].public_id:null;
  ADMPL=pl;const x=pl.find(y=>y.public_id==admSel),id=x?x.public_id:0;
  let h=`<div class="card"><div class="row"><span>👥 ${st.players}</span><span>🚫 ${st.banned}</span><span>💎 ${f(st.coins)}</span><span>🎁 ${st.opened}</span></div>
- <input placeholder="Поиск: ник или ID" value="${esc(admQ)}" onchange="admQ=this.value;render()">
- <button class="s pk" onclick="admPick()"><span>${x?'#'+x.public_id+' '+esc(x.username)+(x.is_owner?' 👑':x.is_admin?' 🛠':'')+(x.banned?' 🚫':''):'Нет игроков'}</span><span>▾</span></button></div>`;
- if(x)h+=`<div class="card"><b>#${x.public_id} ${esc(x.username)}</b> ${x.is_owner?'👑 владелец':x.is_admin?'🛠 админ':''} ${x.banned?'🚫 '+esc(x.ban_reason):''}
+ <input placeholder="Поиск по нику" value="${esc(admQ)}" onchange="admQ=this.value;render()">
+ <button class="s pk" onclick="admPick()"><span>${x?avE(x.username)+' '+esc(x.username)+(x.is_owner?' · владелец':x.is_admin?' · админ':'')+(x.banned?' · бан':''):'Нет игроков'}</span></button></div>`;
+ if(x)h+=`<div class="card"><b>${avE(x.username)} ${esc(x.username)}</b> ${x.is_owner?'👑 владелец':x.is_admin?'🛠 админ':''} ${x.banned?'🚫 '+esc(x.ban_reason):''}
  <div class="mut">💎 ${f(x.coins)} · 🍀${x.luck} · 💰${x.income} · кейсов ${x.opened} · ${esc((x.passes||[]).join(', '))||'без пассов'}</div><div class="gap"></div>
  <button class="s" onclick="admGive(${id})">+/- монеты</button><div class="gap"></div><button class="s" onclick="admLv(${id},${x.luck},${x.income})">Уровни</button><div class="gap"></div>
  <button class="s" onclick="admPass(${id})">Выдать пасс</button><div class="gap"></div><button class="s" onclick="admBan(${id},${!x.banned})">${x.banned?'Разбанить':'Бан'}</button><div class="gap"></div>
  <button class="s" onclick="admReset(${id})">Сброс игрока</button>${OWN&&!x.is_owner?`<div class="gap"></div><button onclick="admRole(${id},${!x.is_admin})">${x.is_admin?'Забрать админку':'Выдать админку'}</button>`:''}</div>`;
  return h}
-function admPick(){sfxClick();$('#mb').innerHTML='<h3 style="margin-top:0">Выбери игрока</h3>'+ADMPL.map(y=>`<button class="s pk ${y.public_id==admSel?'on':''}" style="margin-bottom:6px" onclick="admSel=${y.public_id};closeSet();render()"><span>#${y.public_id} ${esc(y.username)}${y.is_owner?' 👑':y.is_admin?' 🛠':''}${y.banned?' 🚫':''}</span></button>`).join('')+'<button class="s" onclick="closeSet()">Закрыть</button>';$('#modal').style.display='flex'}
+function admPick(){sfxClick();$('#mb').innerHTML='<h3 style="margin-top:0">Выбери игрока</h3>'+ADMPL.map(y=>`<button class="s pk ${y.public_id==admSel?'on':''}" style="margin-bottom:6px" onclick="admSel=${y.public_id};closeSet();render()"><span>${avE(y.username)} ${esc(y.username)}${y.is_owner?' · владелец':y.is_admin?' · админ':''}${y.banned?' · бан':''}</span></button>`).join('')+'<button class="s" onclick="closeSet()">Закрыть</button>';$('#modal').style.display='flex'}
 async function admRole(id,fl){if(await yes((fl?'Выдать':'Забрать')+' админку у #'+id+'?')){await rpc('admin_set_admin',{pid:id,flag:fl});render()}}
 async function admGive(id){const a=parseFloat(await ask('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});render()}
 async function admLv(id,l,i){const a=await ask('Уровень удачи',l),b=await ask('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});render()}
@@ -217,22 +219,22 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(tab=='case'){idle();
   h+=`<div class="card"><div class="ttl"><span style="font-size:34px">🌴</span>Вайс-Сити</div><div class="ar">▼</div><div class="rolls">`+
   Array.from({length:mult},(_,i)=>`<div class="rw"><div class="st" id="st${i}">${IDLE[i].map(t=>tile(t)).join('')}</div></div>`).join('')+`<div class="mid"></div></div><div class="ar">▲</div>
-  <button class="btn" id="roll" onclick="openCase()" ${busy?'disabled':''}>Открыть за ${100*mult} 💎</button>
+  <button class="btn" id="roll" onclick="openCase()" ${busy?'disabled':''}>Открыть за ${100*mult}</button>
   <div class="ch">${[1,2,3,4,5].map(n=>`<button class="cb ${mult==n?'on':''}" onclick="if(!busy){mult=${n};sfxClick();render()}">x${n}</button>`).join('')}
-  <button class="cb ${ST.fast?'on':''}" onclick="ST.fast=!ST.fast;sv();render()">⚡</button></div>
+  <button class="cb ${ST.fast?'on':''}" onclick="ST.fast=!ST.fast;sv();render()">Быстро</button></div>
   <div class="res">${popup}</div></div>
   <h3>Что может выпасть</h3><div class="grid">${RN.map((n,r)=>`<div class="dc" style="--c:${RC[r]}"><div class="de">${NAMES[r].map(emo).join(' ')}</div><b>${n}</b><small>${fp(CHL()[r])}%</small></div>`).join('')}</div>
   <div class="card mut" style="text-align:center">Открыто: ${p.opened} · Лучшая: ${p.best>=0?RN[p.best]:'—'}</div>`}
- if(tab=='up'){const lc=upCost('luck',p.luck),ic=upCost('income',p.income);
-  h+=`<div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}</div><div class="mut">Выше шанс редких предметов</div><div class="res">${CHL().map((c,r)=>`<span class="it" style="--c:${RC[r]}">${fp(c)}%</span>`).join('')}</div><div class="bar"><i style="width:${Math.min(100,p.luck*2)}%"></i></div><button class="btn" onclick="up('luck')" ${coins<lc?'disabled':''}>${f(lc)} 💎</button></div>
-  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${Math.min(100,p.income*2)}%"></i></div><button class="btn" onclick="up('income')" ${coins<ic?'disabled':''}>${f(ic)} 💎</button></div>`}
- if(tab=='shop')h+=S.shop.map(s=>{const o=p.passes.includes(s.id);return `<div class="card"><div class="ttl" style="font-size:17px">🎫 ${esc(s.name)}</div><div class="mut">${esc(s.descr)}</div><div class="gap"></div><button class="btn" onclick="buy('${s.id}')" ${o||coins<s.price?'disabled':''}>${o?'Куплено ✓':f(+s.price)+' 💎'}</button></div>`}).join('');
+ if(tab=='up'){const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;
+  h+=`<div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="res">${CHL().map((c,r)=>`<span class="it" style="--c:${RC[r]}">${fp(c)}%</span>`).join('')}</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':f(lc)}</button></div>
+  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':f(ic)}</button></div>`}
+ if(tab=='shop')h+=S.shop.map(s=>{const o=p.passes.includes(s.id);return `<div class="card"><div class="ttl" style="font-size:17px">🎫 ${esc(s.name)}</div><div class="mut">${esc(s.descr)}</div><div class="gap"></div><button class="btn" onclick="buy('${s.id}')" ${o||coins<s.price?'disabled':''}>${o?'Куплено ✓':f(+s.price)}</button></div>`}).join('');
  if(tab=='inv'){const inv=[...S.inv].sort((a,b)=>b.rarity-a.rarity);h+=`<div class="card"><div class="inv">${inv.map(i=>`<div class="iv" style="--c:${RC[i.rarity]}">${emo(i.item)}<i>x${i.cnt}</i></div>`).join('')||'<span class="mut">Пока пусто, открой кейс</span>'}</div></div>`}
  if(tab=='top'){const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});
   h+=`<div class="card" id="tl">${topHTML(data)}</div>`}
  if(tab=='adm'&&ADM)h+=await admHTML();
  const T=[['case','🎁','Кейсы'],['up','⬆️','Прокачка'],['shop','🎫','Пассы'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
- h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()"><span>${i}</span>${t}</button>`).join('')}</nav>`;
+ h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()">${t}</button>`).join('')}</nav>`;
  A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S){coins+=S.rate/10;const c=$('#c');if(c)c.textContent=f(coins)}},100);
 setInterval(()=>{if(S&&!busy&&!$('#modal').style.display.includes('flex'))load()},30000);
