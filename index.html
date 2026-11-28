@@ -72,7 +72,14 @@ nav button.on{background:var(--c2);color:#fff}
 .dbox{width:100%;max-width:340px;background:linear-gradient(180deg,#272c68,#171a3b);border:1px solid #ffffff22;border-radius:26px;padding:20px;box-shadow:0 20px 60px #000a}
 .dt{font-family:Unbounded;font-weight:800;font-size:18px;margin-bottom:8px}.dx{color:#c9ccf0;font-size:15px;margin-bottom:6px}.dbtn{display:flex;gap:8px;margin-top:12px}
 input[type=range]{padding:0;accent-color:#8b5cf6;height:30px}
-</style></head><body><div id="app"></div><div id="dlg"></div><div id="modal" onclick="if(event.target==this)closeSet()"><div class="box" id="mb"></div></div>
+#boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(120% 60% at 50% 0,#22275e 0,#10122b 60%) no-repeat #10122b;transition:opacity .5s}
+#boot.off{opacity:0;pointer-events:none}
+#boot .bl{font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:34px;color:#fff;animation:bp 1.8s ease-in-out infinite}#boot .bl span{color:#8b7bff}
+#boot .bg{width:64px;height:64px;border-radius:18px;background:linear-gradient(180deg,#2a1578,#6339d9);display:grid;place-items:center;font-size:34px;box-shadow:0 8px 32px #6c63ff66;animation:bp 1.8s ease-in-out infinite}
+#boot .bb{width:180px;height:6px;border-radius:6px;background:#ffffff1a;overflow:hidden}#boot .bb i{display:block;height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#6c63ff,#22d3ee);animation:bs 1.3s ease-in-out infinite}
+#boot small{color:#9aa0cf;font-size:13px;font-family:Manrope,sans-serif}
+@keyframes bp{50%{transform:scale(1.06)}}@keyframes bs{0%{transform:translateX(-100%)}100%{transform:translateX(450%)}}
+</style></head><body><div id="boot"><div class="bg">💎</div><div class="bl">Gacha<span>UP</span></div><div class="bb"><i></i></div><small>Загрузка…</small></div><div id="app"></div><div id="dlg"></div><div id="modal" onclick="if(event.target==this)closeSet()"><div class="box" id="mb"></div></div>
 <script>
 const APP_VER='__VER__';
 const SB_URL='https://mzhhdepeossvtffpmvug.supabase.co', SB_KEY='sb_publishable_Q08bj2etjFTriwK9dHJJPw_eN6avF6w';
@@ -145,8 +152,13 @@ async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
 async function logout(){await sb.auth.signOut();S=null;ADM=null;closeSet();render()}
 /* ---------- данные ---------- */
 async function kick(m){try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;busy=false;closeSet();$('#dlg').style.display='none';await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
-async function rpc(n,a){let r;for(let t=0;t<3;t++){try{r=await sb.rpc(n,a)}catch(e){r={error:{message:String(e)}}}if(!r.error||!/fetch|network/i.test(r.error.message||''))break;await new Promise(z=>setTimeout(z,400))}
- if(r.error){if(/заблокирован/i.test(r.error.message||'')){kick(r.error.message);return null}err(/fetch|network/i.test(r.error.message||'')?'Нет связи, попробуй ещё раз':r.error.message);return null}return r.data}
+let RQ=Promise.resolve(),LAST=0;
+function rpc(n,a){const run=async()=>{let r;const w=LAST+320-Date.now();if(w>0)await new Promise(z=>setTimeout(z,w));
+ for(let t=0;t<6;t++){try{r=await sb.rpc(n,a)}catch(e){r={error:{message:String(e)}}}LAST=Date.now();const m=(r.error&&r.error.message)||'';
+  if(!r.error)break;if(/слишком быстро/i.test(m)){await new Promise(z=>setTimeout(z,350));continue}
+  if(/fetch|network/i.test(m)&&t<2){await new Promise(z=>setTimeout(z,400));continue}break}
+ if(r.error){const m=r.error.message||'';if(/заблокирован/i.test(m)){kick(m);return null}if(/слишком быстро/i.test(m))return null;err(/fetch|network/i.test(m)?'Нет связи, попробуй ещё раз':m);return null}return r.data};
+ const p=RQ.then(run,run);RQ=p.catch(()=>{});return p}
 async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;return render()}
  if(ADM===null){const {data:a}=await sb.rpc('is_admin');ADM=!!a;if(ADM){const {data:o}=await sb.rpc('is_owner');OWN=!!o}}
  const d=await rpc('me');if(d){S=d;coins=d.p.coins;render()}}
@@ -232,7 +244,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${fk(coins)}</span></b><small>+${fr(S.rate)}/сек</small></div>
  <div class="av" onclick="openSet()" style="background:${avc(p.username)}">${avE(p.username)}</div></div>`;
  if(tab=='case'){idle();
-  h+=`<div class="card"><div class="ttl"><span style="font-size:34px">🌴</span>Вайс-Сити</div><div class="ar">▼</div><div class="rolls">`+
+  h+=`<div class="card"><div class="ar">▼</div><div class="rolls">`+
   Array.from({length:mult},(_,i)=>`<div class="rw"><div class="st" id="st${i}">${IDLE[i].map(t=>tile(t)).join('')}</div></div>`).join('')+`<div class="mid"></div></div><div class="ar">▲</div>
   <button class="btn" id="roll" onclick="openCase()" ${busy?'disabled':''}>Открыть за ${100*mult}</button>
   <div class="ch">${[1,2,3,4,5].map(n=>`<button class="cb ${mult==n?'on':''}" onclick="if(!busy){mult=${n};sfxClick();render()}">x${n}</button>`).join('')}
@@ -254,5 +266,8 @@ const SIGN=d=>[d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.leng
 setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error){if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
  const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;coins=d.p.coins;if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}},6000);
 setInterval(()=>{if(S&&!busy&&!$('#modal').style.display.includes('flex'))load()},30000);
-if(sb)load();else render();
+const T0=Date.now();let bootDone=false;
+function hideBoot(){if(bootDone)return;bootDone=true;const b=$('#boot');if(!b)return;setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),600)},Math.max(0,1200-(Date.now()-T0)))}
+setTimeout(hideBoot,8000);
+(sb?load():Promise.resolve(render())).catch(()=>{}).finally(hideBoot);
 </script></body></html>
