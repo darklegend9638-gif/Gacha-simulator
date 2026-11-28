@@ -85,7 +85,9 @@ const NAMES=[["🪵 Щепка","🥄 Ложка","🧦 Носок"],["🍎 Яб
 const NICK=/^[A-Za-z0-9_А-Яа-яЁё]{3,16}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=n=>Math.floor(n).toLocaleString('ru-RU').replace(/\u00a0|\u202f/g,' ');
-const fr=n=>n>=100?f(n):String(Math.round(n*10)/10);
+const SFX=['','к','М','Б','Т','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+const fk=n=>{n=Math.floor(n);if(n<1000)return String(n);const i=Math.min(Math.floor(String(n).length>15?(String(n).length-1)/3:Math.log10(n)/3),11),v=Math.floor(n/10**(3*i)*10)/10;return String(v).replace(/\.0$/,'')+SFX[i]};
+const fr=n=>n>=1000?fk(n):n>=100?f(n):String(Math.round(n*10)/10);
 const emo=it=>it.split(' ')[0], nm=it=>it.slice(it.indexOf(' ')+1);
 let ST=Object.assign({mv:.6,sfx:true,fast:false},(()=>{try{return JSON.parse(localStorage.getItem('gs'))||{}}catch(e){return{}}})());
 const sv=()=>{try{localStorage.setItem('gs',JSON.stringify(ST))}catch(e){}};
@@ -138,8 +140,9 @@ async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
  await load()}
 async function logout(){await sb.auth.signOut();S=null;ADM=null;closeSet();render()}
 /* ---------- данные ---------- */
+async function kick(m){try{await sb.auth.signOut()}catch(e){}S=null;ADM=null;OWN=false;busy=false;closeSet();$('#dlg').style.display='none';await render(true);dlg({title:'Аккаунт заблокирован',text:(m||'').replace(/^.*?заблокирован:?\s*/i,'')||'Ты забанен. Можно создать новый аккаунт.'})}
 async function rpc(n,a){let r;for(let t=0;t<3;t++){try{r=await sb.rpc(n,a)}catch(e){r={error:{message:String(e)}}}if(!r.error||!/fetch|network/i.test(r.error.message||''))break;await new Promise(z=>setTimeout(z,400))}
- if(r.error){err(/fetch|network/i.test(r.error.message||'')?'Нет связи, попробуй ещё раз':r.error.message);return null}return r.data}
+ if(r.error){if(/заблокирован/i.test(r.error.message||'')){kick(r.error.message);return null}err(/fetch|network/i.test(r.error.message||'')?'Нет связи, попробуй ещё раз':r.error.message);return null}return r.data}
 async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;return render()}
  if(ADM===null){const {data:a}=await sb.rpc('is_admin');ADM=!!a;if(ADM){const {data:o}=await sb.rpc('is_owner');OWN=!!o}}
  const d=await rpc('me');if(d){S=d;coins=d.p.coins;render()}}
@@ -188,13 +191,13 @@ async function admHTML(){
  const st=await rpc('admin_stats'),pl=await rpc('admin_players',{q:admQ})||[];
  if(!pl.find(x=>x.public_id==admSel))admSel=pl[0]?pl[0].public_id:null;
  ADMPL=pl;const x=pl.find(y=>y.public_id==admSel),id=x?x.public_id:0;
- let h=`<div class="card"><div class="row"><span>👥 ${st.players}</span><span>🚫 ${st.banned}</span><span>💎 ${f(st.coins)}</span><span>🎁 ${st.opened}</span></div>
+ let h=`<div class="card"><div class="row"><span>👥 ${st.players}</span><span>🚫 ${st.banned}</span><span>💎 ${fk(st.coins)}</span><span>🎁 ${st.opened}</span></div>
  <input placeholder="Поиск по нику" value="${esc(admQ)}" onchange="admQ=this.value;render()">
  <button class="s pk" onclick="admPick()"><span>${x?avE(x.username)+' '+esc(x.username)+(x.is_owner?' · владелец':x.is_admin?' · админ':'')+(x.banned?' · бан':''):'Нет игроков'}</span></button></div>`;
  if(x)h+=`<div class="card"><b>${avE(x.username)} ${esc(x.username)}</b> ${x.is_owner?'👑 владелец':x.is_admin?'🛠 админ':''} ${x.banned?'🚫 '+esc(x.ban_reason):''}
- <div class="mut">💎 ${f(x.coins)} · 🍀${x.luck} · 💰${x.income} · кейсов ${x.opened} · ${esc((x.passes||[]).join(', '))||'без пассов'}</div><div class="gap"></div>
+ <div class="mut">💎 ${fk(x.coins)} · 🍀${x.luck} · 💰${x.income} · кейсов ${x.opened} · ${esc((x.passes||[]).join(', '))||'без пассов'}</div><div class="gap"></div>
  <button class="s" onclick="admGive(${id})">+/- монеты</button><div class="gap"></div><button class="s" onclick="admLv(${id},${x.luck},${x.income})">Уровни</button><div class="gap"></div>
- <button class="s" onclick="admPass(${id})">Выдать пасс</button><div class="gap"></div><button class="s" onclick="admBan(${id},${!x.banned})">${x.banned?'Разбанить':'Бан'}</button><div class="gap"></div>
+ <button class="s" onclick="admPass(${id})">Выдать пасс</button><div class="gap"></div>${x.username==S.p.username?'':`<button class="s" onclick="admBan(${id},${!x.banned})">${x.banned?'Разбанить':'Бан'}</button><div class="gap"></div>`}
  <button class="s" onclick="admReset(${id})">Сброс игрока</button>${OWN&&!x.is_owner?`<div class="gap"></div><button onclick="admRole(${id},${!x.is_admin})">${x.is_admin?'Забрать админку':'Выдать админку'}</button>`:''}</div>`;
  return h}
 function admPick(){sfxClick();$('#mb').innerHTML='<h3 style="margin-top:0">Выбери игрока</h3>'+ADMPL.map(y=>`<button class="s pk ${y.public_id==admSel?'on':''}" style="margin-bottom:6px" onclick="admSel=${y.public_id};closeSet();render()"><span>${avE(y.username)} ${esc(y.username)}${y.is_owner?' · владелец':y.is_admin?' · админ':''}${y.banned?' · бан':''}</span></button>`).join('')+'<button class="s" onclick="closeSet()">Закрыть</button>';$('#modal').style.display='flex'}
@@ -205,7 +208,7 @@ async function admPass(id){const a=await ask('ID пасса: vip, luck, gold, as
 async function admBan(id,fl){const r=fl?await ask('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});render()}
 async function admReset(id){if(await yes('Сбросить игрока #'+id+'?')){await rpc('admin_reset',{pid:id});render()}}
 const MED=['🥇','🥈','🥉'];
-const topHTML=d=>(d||[]).map((r,i)=>`<div class="row" style="${S&&r.public_id==S.p.public_id?'background:#ffffff12;border-radius:12px;padding:6px 8px':''}"><span><span class="medal">${i<3?MED[i]:(i+1)+'.'}</span> ${esc(r.username)}</span><b>${f(r.coins)}</b></div>`).join('');
+const topHTML=d=>(d||[]).map((r,i)=>`<div class="row" style="${S&&r.public_id==S.p.public_id?'background:#ffffff12;border-radius:12px;padding:6px 8px':''}"><span><span class="medal">${i<3?MED[i]:(i+1)+'.'}</span> ${esc(r.username)}</span><b>${fk(r.coins)}</b></div>`).join('');
 async function refreshTop(){if(tab!='top'||!S||busy)return;const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top')e.innerHTML=topHTML(data)}
 setInterval(refreshTop,3000);
 /* ---------- интерфейс ---------- */
@@ -214,7 +217,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(!S){A.innerHTML=`<div class="card" style="margin-top:12vh"><div class="logo f" style="font-size:28px">Gacha<span>UP</span></div><p class="mut">Вход или регистрация</p>
  <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><div class="pw"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye" onclick="eye(this)" aria-label="Показать пароль"><svg viewBox="0 0 48 32" width="34" height="24"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient><radialGradient id="ig" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#67e8f9"/><stop offset="1" stop-color="#6c63ff"/></radialGradient></defs><g class="lid"><path d="M3 16C10 5 38 5 45 16C38 27 10 27 3 16Z" fill="#ffffff0d" stroke="url(#eg)" stroke-width="2.6" stroke-linejoin="round"/><g class="ball"><circle cx="24" cy="16" r="7.5" fill="url(#ig)"/><circle cx="24" cy="16" r="3.2" fill="#10122b"/><circle cx="26.4" cy="13.6" r="1.7" fill="#fff"/></g></g><path class="shut" d="M5 17C13 25 35 25 43 17" fill="none" stroke="url(#eg)" stroke-width="3" stroke-linecap="round"/><g class="lashes" stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round"><path d="M13 22l-3 4M24 24.5V29M35 22l3 4"/></g></svg></button></div>
  <div class="gap"></div><button class="btn" onclick="auth(false)">Войти</button><div class="gap"></div><button class="btn s" onclick="auth(true)">Регистрация</button></div>`;return}
- const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${f(coins)}</span></b><small>+${fr(S.rate)}/сек</small></div>
+ const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>💎 <span id="c">${fk(coins)}</span></b><small>+${fr(S.rate)}/сек</small></div>
  <div class="av" onclick="openSet()" style="background:${avc(p.username)}">${avE(p.username)}</div></div>`;
  if(tab=='case'){idle();
   h+=`<div class="card"><div class="ttl"><span style="font-size:34px">🌴</span>Вайс-Сити</div><div class="ar">▼</div><div class="rolls">`+
@@ -226,9 +229,9 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
   <h3>Что может выпасть</h3><div class="grid">${RN.map((n,r)=>`<div class="dc" style="--c:${RC[r]}"><div class="de">${NAMES[r].map(emo).join(' ')}</div><b>${n}</b><small>${fp(CHL()[r])}%</small></div>`).join('')}</div>
   <div class="card mut" style="text-align:center">Открыто: ${p.opened} · Лучшая: ${p.best>=0?RN[p.best]:'—'}</div>`}
  if(tab=='up'){const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;
-  h+=`<div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="res">${CHL().map((c,r)=>`<span class="it" style="--c:${RC[r]}">${fp(c)}%</span>`).join('')}</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':f(lc)}</button></div>
-  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':f(ic)}</button></div>`}
- if(tab=='shop')h+=S.shop.map(s=>{const o=p.passes.includes(s.id);return `<div class="card"><div class="ttl" style="font-size:17px">🎫 ${esc(s.name)}</div><div class="mut">${esc(s.descr)}</div><div class="gap"></div><button class="btn" onclick="buy('${s.id}')" ${o||coins<s.price?'disabled':''}>${o?'Куплено ✓':f(+s.price)}</button></div>`}).join('');
+  h+=`<div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="res">${CHL().map((c,r)=>`<span class="it" style="--c:${RC[r]}">${fp(c)}%</span>`).join('')}</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)}</button></div>
+  <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+0.5 монеты/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)}</button></div>`}
+ if(tab=='shop')h+=S.shop.map(s=>{const o=p.passes.includes(s.id);return `<div class="card"><div class="ttl" style="font-size:17px">🎫 ${esc(s.name)}</div><div class="mut">${esc(s.descr)}</div><div class="gap"></div><button class="btn" onclick="buy('${s.id}')" ${o||coins<s.price?'disabled':''}>${o?'Куплено ✓':fk(+s.price)}</button></div>`}).join('');
  if(tab=='inv'){const inv=[...S.inv].sort((a,b)=>b.rarity-a.rarity);h+=`<div class="card"><div class="inv">${inv.map(i=>`<div class="iv" style="--c:${RC[i.rarity]}">${emo(i.item)}<i>x${i.cnt}</i></div>`).join('')||'<span class="mut">Пока пусто, открой кейс</span>'}</div></div>`}
  if(tab=='top'){const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});
   h+=`<div class="card" id="tl">${topHTML(data)}</div>`}
@@ -236,7 +239,8 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  const T=[['case','🎁','Кейсы'],['up','⬆️','Прокачка'],['shop','🎫','Пассы'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
  h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="if(busy)return;tab='${k}';sfxClick();render()">${t}</button>`).join('')}</nav>`;
  A.innerHTML=h;if(tab=='case')layout()}
-setInterval(()=>{if(S){coins+=S.rate/10;const c=$('#c');if(c)c.textContent=f(coins)}},100);
+setInterval(()=>{if(S){coins=Math.min(coins+S.rate/10,9.99e35);const c=$('#c');if(c)c.textContent=fk(coins)}},100);
+setInterval(async()=>{if(!S||busy)return;try{const r=await sb.rpc('me');if(r.error&&/заблокирован/i.test(r.error.message||''))kick(r.error.message)}catch(e){}},6000);
 setInterval(()=>{if(S&&!busy&&!$('#modal').style.display.includes('flex'))load()},30000);
 if(sb)load();else render();
 </script></body></html>
