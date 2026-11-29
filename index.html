@@ -200,11 +200,11 @@ function eye(b){const i=$('#p'),sh=i.type=='password';i.type=sh?'text':'password
 const hex=s=>Array.from(new TextEncoder().encode(s.toLowerCase())).map(b=>b.toString(16).padStart(2,'0')).join('');
 let DL=null;
 function dlg(o){return new Promise(res=>{if(DL)DL(null);DL=res;const d=$('#dlg');
- d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk">OK</button></div></div>`;
+ d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.options?`<select id="di" style="width:100%;padding:12px;border-radius:12px;background:#0f1230;color:#fff;border:1px solid #ffffff1c;font-size:16px;font-family:inherit">${o.options.map(x=>`<option value="${esc(String(x.v))}">${esc(x.t)}</option>`).join('')}</select>`:o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk">OK</button></div></div>`;
  d.style.display='flex';const done=v=>{d.style.display='none';DL=null;res(v)};
  ['#dk','#dn'].forEach(q=>{const e=$(q);if(e)e.addEventListener('pointerdown',ev=>ev.preventDefault())});
  $('#dk').onclick=()=>done(o.input?$('#di').value:true);const n=$('#dn');if(n)n.onclick=()=>done(o.input?null:false);
- if(o.input)setTimeout(()=>$('#di').focus(),60)})}
+ if(o.input&&!o.options)setTimeout(()=>$('#di').focus(),60)})}
 const err=m=>{sfxErr();return dlg({title:'Упс…',text:m})};
 const ask=(t,def)=>dlg({title:'Введите значение',text:t,input:1,def,cancel:1});
 const yes=t=>dlg({title:'Подтверждение',text:t,cancel:1});
@@ -276,7 +276,11 @@ function syncCoins(d){BASE={c:d.p.coins,rate:d.rate,srv:d.srv!=null?d.srv*1000:D
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
  try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;syncCoins(d);beep(800,.15);render()}}finally{UPB=false}}
-async function gift(id){if(UPB)return;const t=await ask('Ник или ID игрока, которому подарить пасс');if(!t)return;UPB=true;sfxClick();
+async function gift(id){if(UPB)return;UPB=true;let list=[];
+ try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;list=(data||[]).filter(x=>x.public_id!=me)}catch(e){}finally{UPB=false}
+ let t=await dlg({title:'Подарить пасс 🎁',text:'Выбери игрока из списка или введи ник/ID вручную',input:1,options:[{v:'__manual__',t:'✍️ Ввести ник или ID…'},...list.map(x=>({v:x.public_id,t:x.username}))],cancel:1});if(!t)return;
+ if(t==='__manual__'){t=await ask('Ник или ID игрока, которому подарить пасс');if(!t)return}
+ UPB=true;sfxClick();
  try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;syncCoins(S);sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
 async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
  try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;syncCoins(d);sfxWin(5);render()}}finally{UPB=false}}
@@ -398,11 +402,11 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
-const GIFTQ=[];let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length)GIFTQ.push(...np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x));if(GIFTQ.length&&!busy&&$('#dlg').style.display!='flex'){dlg({title:'Тебе подарили пасс 🎁',text:[...new Set(GIFTQ.splice(0))].join(', ')})}if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
+let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+ const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&calm()&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('go_offline').then(()=>{},()=>{})}catch(e){}}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){goOffline();BASE=null}else if(S&&!busy)load()});
 window.addEventListener('pagehide',goOffline);document.addEventListener('pause',goOffline);
 const T0=Date.now();let bootDone=false;
 function hideBoot(){if(bootDone)return;bootDone=true;const b=$('#boot');if(!b)return;setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),600)},Math.max(0,1200-(Date.now()-T0)))}
