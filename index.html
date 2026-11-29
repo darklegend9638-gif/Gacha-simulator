@@ -238,7 +238,7 @@ async function auth(reg){const u=$('#u').value.trim(),p=$('#p').value;
  else{const {data:em}=await sb.rpc('login_email',{nm:u});if(!em)return err('Неверный ник или пароль');
   const r=await sb.auth.signInWithPassword({email:em,password:p});if(r.error)return err('Неверный ник или пароль')}
  await load()}
-let ONL=false;async function goOnline(){ONL=true;try{await Promise.race([sb.rpc('go_online'),new Promise(z=>setTimeout(z,4000))])}catch(e){}}
+let ONL=false;async function goOnline(){try{const r=await Promise.race([sb.rpc('go_online'),new Promise(z=>setTimeout(()=>z({error:{message:'timeout'}}),4000))]);ONL=!(r&&r.error)}catch(e){ONL=false}}
 function resetState(){ONL=false;S=null;ADM=null;OWN=false;busy=false;UPB=false;tab='case';admSel=null;admView='p';admQ='';ADMPL=[];RQ=Promise.resolve();$('#modal').style.display='none';$('#dlg').style.display='none';document.body.classList.remove('nos')}
 let CUR=null;
 async function logout(){if(S){ONL=false;try{await sb.rpc('go_offline')}catch(e){}}try{await sb.auth.signOut()}catch(e){}resetState();CUR=null;render(true)}
@@ -255,7 +255,7 @@ function rpc(n,a,quiet){const thr=THR.includes(n);const run=async()=>{let r;if(t
 let OFF=false,OFFT=0;const offEl=document.createElement('div');offEl.id='off';
 offEl.innerHTML='<div class="ob"><div class="oe">📡</div><h3>Нет интернета</h3><p class="mut">Игра приостановлена. Подключись к сети, и всё продолжится автоматически.</p><button class="btn" onclick="offRetry()">Повторить</button></div>';document.body.appendChild(offEl);
 function setOff(v,sk){if(v===OFF)return;OFF=v;offEl.style.display=v?'flex':'none';document.body.classList.toggle('nos',v||$('#modal').style.display=='flex'||$('#dlg').style.display=='flex');
- if(v){busy=false;try{lockUI(false)}catch(e){}clearInterval(OFFT);OFFT=setInterval(offRetry,3000)}else{clearInterval(OFFT);if(!STARTED)startup();else if(S&&!sk)load()}}
+ if(v){ONL=false;busy=false;try{lockUI(false)}catch(e){}clearInterval(OFFT);OFFT=setInterval(offRetry,3000)}else{clearInterval(OFFT);if(!STARTED)startup();else if(S&&!sk)load()}}
 async function offRetry(){if(!navigator.onLine)return;if(!STARTED){startup();return}try{const r=await Promise.race([sb.rpc(S?'me':'is_admin'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),5000))]);if(r&&r.error&&/fetch|network/i.test(r.error.message||''))return;setOff(false)}catch(e){}}
 window.addEventListener('offline',()=>setOff(true));window.addEventListener('online',offRetry);
 if(!navigator.onLine)setOff(true);
