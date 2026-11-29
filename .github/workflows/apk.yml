@@ -32,7 +32,7 @@ jobs:
       - name: Только портрет + скрытые системные кнопки (на весь экран)
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i '0,/<activity /s//<activity android:screenOrientation="portrait" /' "$M"
+          sed -i '0,/<activity\b/s//<activity android:screenOrientation="portrait"/' "$M"
           grep -q 'screenOrientation="portrait"' "$M" || { echo "Не удалось зафиксировать портрет"; exit 1; }
           F=$(find android/app/src/main/java -name MainActivity.java | head -n1)
           cat > "$F" <<'JAVA'
