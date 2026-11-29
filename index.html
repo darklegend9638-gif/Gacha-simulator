@@ -65,6 +65,7 @@ nav button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;font-family
 nav button.on{background:var(--c2);color:#fff}
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;padding:16px;z-index:10}
 #modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px;padding:18px 16px;max-height:100%;overflow:auto}
+.dlist{display:flex;flex-direction:column;gap:6px;max-height:min(300px,45vh);overflow-y:auto;margin:2px 0 10px;touch-action:pan-y;overscroll-behavior:contain}.dopt{width:100%;text-align:left;padding:13px 14px;margin:0;flex:none}.dopt:first-child{border-color:#8b7bff88}
 #dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:30;padding:20px;backdrop-filter:blur(4px)}
 .dbox{width:100%;max-width:340px;background:linear-gradient(180deg,#272c68,#171a3b);border:1px solid #ffffff22;border-radius:26px;padding:20px;box-shadow:0 20px 60px #000a}
 .dt{font-family:Unbounded;font-weight:800;font-size:18px;margin-bottom:8px}.dx{color:#c9ccf0;font-size:15px;margin-bottom:6px}.dbtn{display:flex;gap:8px;margin-top:12px}
@@ -200,10 +201,11 @@ function eye(b){const i=$('#p'),sh=i.type=='password';i.type=sh?'text':'password
 const hex=s=>Array.from(new TextEncoder().encode(s.toLowerCase())).map(b=>b.toString(16).padStart(2,'0')).join('');
 let DL=null;
 function dlg(o){return new Promise(res=>{if(DL)DL(null);DL=res;const d=$('#dlg');
- d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.options?`<select id="di" style="width:100%;padding:12px;border-radius:12px;background:#0f1230;color:#fff;border:1px solid #ffffff1c;font-size:16px;font-family:inherit">${o.options.map(x=>`<option value="${esc(String(x.v))}">${esc(x.t)}</option>`).join('')}</select>`:o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk">OK</button></div></div>`;
+ d.innerHTML=`<div class="dbox"><div class="dt">${esc(o.title||'Gacha')}</div><div class="dx">${esc(o.text||'')}</div>${o.options?`<div class="dlist">${o.options.map(x=>`<button type="button" class="s dopt" data-v="${esc(String(x.v))}">${esc(x.t)}</button>`).join('')}</div>`:o.input?`<input id="di" value="${esc(o.def??'')}" autocomplete="off">`:''}<div class="dbtn">${o.cancel?'<button class="s" id="dn">Отмена</button>':''}<button id="dk"${o.options?' style="display:none"':''}>OK</button></div></div>`;
  d.style.display='flex';const done=v=>{d.style.display='none';DL=null;res(v)};
  ['#dk','#dn'].forEach(q=>{const e=$(q);if(e)e.addEventListener('pointerdown',ev=>ev.preventDefault())});
- $('#dk').onclick=()=>done(o.input?$('#di').value:true);const n=$('#dn');if(n)n.onclick=()=>done(o.input?null:false);
+ $('#dk').onclick=()=>done(o.input?$('#di').value:true);
+ d.querySelectorAll('.dopt').forEach(b=>b.onclick=()=>done(b.dataset.v));const n=$('#dn');if(n)n.onclick=()=>done(o.input?null:false);
  if(o.input&&!o.options)setTimeout(()=>$('#di').focus(),60)})}
 const err=m=>{sfxErr();return dlg({title:'Упс…',text:m})};
 const ask=(t,def)=>dlg({title:'Введите значение',text:t,input:1,def,cancel:1});
@@ -319,7 +321,8 @@ async function admHTML(){
 function admPick(){sfxClick();$('#mb').innerHTML='<div class="row" style="padding:0 0 12px"><h3 style="margin:0">Выбери игрока</h3><button class="x" style="position:static;margin:0" onclick="closeSet()">×</button></div><div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding:0">'+ADMPL.map(y=>`<button class="s pk plb ${y.public_id==admSel?'on':''}" onclick="admSel=${y.public_id};closeSet();render()"><span>${avE(y.username)} ${esc(y.username)}</span></button>`).join('')+'</div>';$('#modal').style.display='flex'}
 async function admRole(id,fl){if(await yes((fl?'Выдать':'Забрать')+' админку у #'+id+'?')){await rpc('admin_set_admin',{pid:id,flag:fl});await load()}}
 async function admGive(id){const a=parseFloat(await ask('Сколько монет (можно минус)?'));if(isNaN(a))return;await rpc('admin_give',{pid:id,amount:a});await load()}
-async function admGems(id){const a=parseInt(await ask('Сколько гемов (можно минус)?'));if(isNaN(a))return;await rpc('admin_give_gems',{pid:id,amount:a});await load()}
+const GEM_MAX=999e15; /* 999 Qa */
+async function admGems(id){let a=Math.trunc(Number(await ask('Сколько гемов (можно минус, максимум 999Qa)?')));if(!isFinite(a)||a==0)return;a=Math.max(-GEM_MAX,Math.min(GEM_MAX,a));await rpc('admin_give_gems',{pid:id,amount:a});await load()}
 async function admLv(id,l,i){const a=await ask('Уровень удачи',l),b=await ask('Уровень дохода',i);if(a==null||b==null)return;await rpc('admin_set_levels',{pid:id,l:+a,i:+b});await load()}
 async function admPass(id){const a=await ask('ID пасса: vip, coins, gems, sale, luck');if(a){await rpc('admin_give_pass',{pid:id,pass:a});await load()}}
 async function admBan(id,fl){const r=fl?await ask('Причина бана')||'':'';await rpc('admin_ban',{pid:id,flag:fl,reason:r});await load()}
