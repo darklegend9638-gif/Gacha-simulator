@@ -343,6 +343,19 @@ let PTR=false,PTU=0,PEND=false;const calm=()=>!PTR&&Date.now()-PTU>400;
   setTimeout(()=>{if(ck>=t0-5)return;const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('button,[onclick]');
    if(b&&!b.disabled&&!b.closest('.lock'))b.click()},150)},{passive:true,capture:true});
 })();
+/* ---------- обязательное обновление: новый релиз на GitHub -> окно только с кнопкой "Скачать" ---------- */
+const GH_REPO='darklegend9638-gif/Gacha-simulator';
+let UPD=false;
+async function checkUpd(){if(UPD||!navigator.onLine||GH_REPO.startsWith('ВАШ')||!/^\d+$/.test(APP_VER))return;
+ try{const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)return;
+  const j=await r.json(),v=parseInt(String(j.tag_name||'').replace(/\D/g,''));if(!(v>+APP_VER))return;
+  const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name)),url=a?a.browser_download_url:j.html_url;
+  UPD=true;const o=document.createElement('div');o.id='upd';
+  o.style.cssText='position:fixed;inset:0;z-index:99999;background:#0e0f2a;display:flex;align-items:center;justify-content:center;padding:24px;touch-action:none';
+  o.innerHTML='<div style="text-align:center;max-width:340px;color:#fff;font-family:inherit"><div style="font-size:56px">🚀</div><h2 style="margin:12px 0 8px">Вышла новая версия</h2><p style="opacity:.75;margin:0 0 22px;line-height:1.4">Чтобы продолжить играть, скачай и установи обновление.</p><button id="updb" style="width:100%;padding:15px;font-size:17px;font-weight:700;border:0;border-radius:14px;color:#fff;background:linear-gradient(135deg,#7c5cff,#c24bff)">Скачать</button></div>';
+  document.body.appendChild(o);$('#updb').onclick=()=>{location.href=url};
+ }catch(e){}}
+checkUpd();setInterval(checkUpd,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 /* ---------- интерфейс ---------- */
 const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" data-cost="${lc}" data-max="${lm?1:0}" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)+' 🪙'}</button></div>
   <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+1 монета/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" data-cost="${ic}" data-max="${im?1:0}" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)+' 🪙'}</button></div></div>`};
