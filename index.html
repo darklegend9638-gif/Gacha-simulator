@@ -293,13 +293,13 @@ async function sendCoins(){if(UPB)return;const t=await pickPlayer('Отправ�
  const n=Number(String(a).replace(/[\s_,]/g,''));if(!isFinite(n)||n<100)return err('Минимум 100 монет');
  UPB=true;sfxClick();
  try{const d=await rpc('send_coins',{target:t,amount:Math.floor(n)});if(d){S=d.me;syncCoins(S);sfxWin(5);if(!busy)render();dlg({title:'Монеты отправлены 💸',text:'Игроку '+d.to+' дошло '+fk(+d.got)+' 🪙 (комиссия '+fk(+d.fee)+')'})}}finally{UPB=false}}
-function openCos(){if(!S)return;sfxClick();const p=S.p,g=p.gems||0,own=p.owned||[],cos=S.cos||[];
+function openCos(q){if(!S)return;if(!q)sfxClick();const p=S.p,g=p.gems||0,own=p.owned||[],cos=S.cos||[];
  const row=c=>{const o=own.includes(c.id),eq=(c.kind=='frame'?p.frame:p.title)==c.id;
   const pv=c.kind=='frame'?`<div class="ta" style="flex:none;background:${avc(p.username)}${frs(c.id)}">${avE(p.username)}</div>`:'<div class="ta" style="flex:none;background:#3b4054">🏷️</div>';
   return `<div class="row" style="gap:10px;padding:8px 0">${pv}<span style="flex:1">${esc(c.name)}</span>${o?`<button class="s" style="width:96px" onclick="cosEq('${c.kind}','${eq?'':c.id}')">${eq?'Снять':'Надеть'}</button>`:`<button class="btn" style="width:96px" ${g<c.gem_price?'disabled':''} onclick="cosBuy('${c.id}')">${c.gem_price} 💎</button>`}</div>`};
- $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><h3>🎨 Рамки и титулы</h3><div class="mut">💎 ${fk(g)}</div><h3>🖼 Рамки</h3><div class="card">${cos.filter(c=>c.kind=='frame').map(row).join('')||'<span class="mut">Пока нет</span>'}</div><h3>🏷 Титулы</h3><div class="card">${cos.filter(c=>c.kind=='title').map(row).join('')||'<span class="mut">Пока нет</span>'}</div><button class="s" onclick="openSet()">← Назад</button>`;$('#modal').style.display='flex'}
-async function cosBuy(id){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('buy_cosmetic',{cid:id});if(d){S=d;syncCoins(d);sfxWin(4);if(!busy)render();openCos()}}finally{UPB=false}}
-async function cosEq(k,id){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('equip_cosmetic',{k,cid:id||null});if(d){S=d;syncCoins(d);if(!busy)render();openCos()}}finally{UPB=false}}
+ $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><h3>🎨 Рамки</h3><div class="mut">💎 ${fk(g)}</div><div class="card">${cos.filter(c=>c.kind=='frame').map(row).join('')||'<span class="mut">Пока нет</span>'}</div><button class="s" onclick="openSet()">← Назад</button>`;$('#modal').style.display='flex'}
+async function cosBuy(id){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('buy_cosmetic',{cid:id});if(d){S=d;syncCoins(d);sfxWin(4);if(!busy)render();openCos(1)}}finally{UPB=false}}
+async function cosEq(k,id){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('equip_cosmetic',{k,cid:id||null});if(d){S=d;syncCoins(d);if(!busy)render();openCos(1)}}finally{UPB=false}}
 async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
  try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;syncCoins(d);sfxWin(5);render()}}finally{UPB=false}}
 /* ---------- настройки (аватар) ---------- */
@@ -310,7 +310,7 @@ async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my
  $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}${frs(p.frame)}">${avE(p.username)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}${ttl(p)}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div><div class="mut" style="margin-top:4px">${OWN?'👑 Владелец':ADM?'🛡️ Админ':'🎮 Игрок'}</div>
  <div class="chips st"><span id="sc">🪙 ${fk(coins)}</span><span id="sg">💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
  <h3>🎭 Аватар</h3><div class="card"><div class="ava">${AVS.map(e=>`<button class="${avE(p.username)==e?'on':''}" onclick="ST.av='${e}';sv();openSet();if(!busy)render()">${e}</button>`).join('')}</div></div>
- <div class="card"><button class="s" onclick="openCos()">🎨 Рамки и титулы</button><div class="gap"></div><button class="s" onclick="sendCoins()">💸 Отправить монеты</button></div>
+ <div class="card"><button class="s" onclick="openCos()">🎨 Рамки</button><div class="gap"></div><button class="s" onclick="sendCoins()">💸 Отправить монеты</button></div>
   <h3>⚙️ Настройки</h3><div class="card"><div class="mut">🎵 Музыка</div><input type="range" min="0" max="1" step=".05" value="${ST.mv}" oninput="ST.mv=+this.value;if(MG)MG.gain.value=ST.mv;sv()"></div>
  <div class="card"><div class="mut">🔊 Громкость звуков</div><input type="range" min="0" max="1" step=".05" value="${ST.sv}" oninput="ST.sv=+this.value;if(SG)SG.gain.value=ST.sv;sv()"></div>
  <div class="card"><div class="row"><span>🔊 Звуки</span><button class="s" style="width:90px" onclick="ST.sfx=!ST.sfx;sv();openSet()">${ST.sfx?'Вкл':'Выкл'}</button></div>
@@ -352,7 +352,7 @@ const MED=['🥇','🥈','🥉'];
 const FR={fr_gold:'box-shadow:0 0 0 3px #fbbf24,0 0 12px #fbbf2499',fr_ice:'box-shadow:0 0 0 3px #7dd3fc,0 0 12px #38bdf899',fr_fire:'box-shadow:0 0 0 3px #fb923c,0 0 14px #ef4444cc',fr_neon:'box-shadow:0 0 0 3px #a78bfa,0 0 14px #e879f9cc',fr_rainbow:'box-shadow:0 0 0 3px #f472b6,0 0 0 6px #60a5fa,0 0 14px #34d399aa'};
 const frs=f=>FR[f]?';'+FR[f]:'';
 const cosName=id=>((S&&S.cos||[]).find(c=>c.id==id)||{}).name||'';
-const ttl=r=>r&&r.title&&cosName(r.title)?`<span class="tt">${esc(cosName(r.title))}</span>`:'';
+const ttl=()=>'';
 let INVS='rar';function setInv(k){INVS=k;sfxClick();render()}
 function setTop(k){if(busy||topKind==k)return;topKind=k;sfxClick();render()}
 const VB='<span class="vip">VIP</span>',isV=r=>r&&(r.vip||(r.passes||[]).includes('vip'));
