@@ -274,6 +274,7 @@ function gemToast(n){const e=document.createElement('div');e.className='gt';e.te
 let BASE=null,OFFS=null,OFFR=1e9,OFFT0=0;
 const acc=(r,e)=>r*Math.min(Math.floor(e),3);
 const live=()=>{if(!BASE)return coins;const e=Math.max(((OFFS==null?Date.now():Date.now()+OFFS)-BASE.srv)/1000,0);return Math.min(BASE.c+acc(BASE.rate,e),9.99e35)};
+function setProf(){const a=$('#sc');if(a)a.textContent='🪙 '+fk(coins);const g=$('#sg');if(g&&S)g.textContent='💎 '+fk(S.p.gems||0)}
 function syncCoins(d){BASE={c:d.p.coins,rate:d.rate,srv:d.srv!=null?d.srv*1000:Date.now(),recv:Date.now()};if(d.srv==null)OFFS=null;coins=live()}
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
@@ -291,8 +292,8 @@ const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾'
 const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
 const avc=n=>'#3b4054';
 async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my_rank');
- $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}">${avE(p.username)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div>
- <div class="chips st"><span>🪙 ${fk(coins)}</span><span>💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
+ $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}">${avE(p.username)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div><div class="mut" style="margin-top:4px">${OWN?'👑 Владелец':ADM?'🛡️ Админ':'🎮 Игрок'}</div>
+ <div class="chips st"><span id="sc">🪙 ${fk(coins)}</span><span id="sg">💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
  <h3>🎭 Аватар</h3><div class="card"><div class="ava">${AVS.map(e=>`<button class="${avE(p.username)==e?'on':''}" onclick="ST.av='${e}';sv();openSet();if(!busy)render()">${e}</button>`).join('')}</div></div>
  <h3>⚙️ Настройки</h3><div class="card"><div class="mut">🎵 Музыка</div><input type="range" min="0" max="1" step=".05" value="${ST.mv}" oninput="ST.mv=+this.value;if(MG)MG.gain.value=ST.mv;sv()"></div>
  <div class="card"><div class="row"><span>🔊 Звуки</span><button class="s" style="width:90px" onclick="ST.sfx=!ST.sfx;sv();openSet()">${ST.sfx?'Вкл':'Выкл'}</button></div>
@@ -406,7 +407,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
 let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
+ const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);setProf();if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&calm()&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('go_offline').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){goOffline();BASE=null}else if(S&&!busy)load()});
