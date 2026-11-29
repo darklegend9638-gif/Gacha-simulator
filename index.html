@@ -293,10 +293,17 @@ function pickAva(){if(UPB||!S)return;const i=document.createElement('input');i.t
   }catch(e){err('Не удалось загрузить фото. Выбери другое изображение.')}finally{UPB=false}};i.click()}
 async function clearAva(){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('clear_my_avatar');if(d){S=d;syncCoins(d);if(!busy)render();openSet()}}finally{UPB=false}}
 async function admAva(id){const d=await rpc('admin_clear_avatar',{pid:id});if(d!==null)dlg({title:'Готово',text:'Аватар игрока убран'})}
-async function pickPlayer(title){let list=[];
- try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;list=(data||[]).filter(x=>x.public_id!=me)}catch(e){}
- let t=await dlg({title,text:'Выбери игрока из списка или введи ник/ID вручную',input:1,options:[{v:'__manual__',t:'✍️ Ввести ник или ID…'},...list.map(x=>({v:x.public_id,t:x.username}))],cancel:1});if(!t)return null;
- if(t==='__manual__'){t=await ask('Ник или ID игрока');if(!t)return null}return String(t)}
+let PPT=0,PPR=null,PPL=[],PPQ='',PPF='';
+function ppDraw(){const t=PPQ.trim(),l=t.toLowerCase(),sc=y=>{const n=y.username.toLowerCase(),id=String(y.public_id);return id==l||n==l?0:n.startsWith(l)||id.startsWith(l)?1:2};
+ const m=PPL.filter(y=>!l||y.username.toLowerCase().includes(l)||String(y.public_id).startsWith(l)).sort((a,b)=>sc(a)-sc(b)||a.username.localeCompare(b.username));
+ const ex=m[0]&&sc(m[0])==0;PPF=m[0]?String(m[0].public_id):t;
+ $('#ppl').innerHTML=(t&&!ex?`<button class="s pk plb" data-v="${esc(t)}" onclick="ppDone(this.dataset.v)"><span>✍️ Ввести: ${esc(t)}</span></button>`:'')+m.map(y=>`<button class="s pk plb" data-v="${esc(String(y.public_id))}" onclick="ppDone(this.dataset.v)"><span>${esc(y.username)} <span class="mut">#${y.public_id}</span></span></button>`).join('')}
+async function ppFetch(){const q=PPQ.trim();if(!q||!PPR)return;const my=++PPT;try{const {data}=await sb.rpc('search_players',{q});if(my!=PPT||!PPR||!Array.isArray(data))return;const me=S&&S.p&&S.p.public_id,m=new Map(PPL.map(y=>[y.public_id,y]));data.filter(y=>y.public_id!=me).forEach(y=>m.set(y.public_id,y));PPL=[...m.values()];ppDraw()}catch(e){}}
+function ppDone(v){const r=PPR;PPR=null;closeSet();if(r)r(v==null?null:String(v))}
+function pickPlayer(title){return new Promise(res=>{if(PPR)PPR(null);PPR=res;PPQ='';PPL=[];PPF='';
+ $('#mb').innerHTML=`<div class="row" style="padding:0 0 8px"><h3 style="margin:0">${esc(title)}</h3><button class="x" style="position:static;margin:0" onclick="ppDone(null)">×</button></div><input id="ppq" placeholder="🔍 Ник или ID" autocomplete="off" autocapitalize="off" enterkeyhint="go" oninput="PPQ=this.value;ppDraw();clearTimeout(window._ppt);window._ppt=setTimeout(ppFetch,250)" onkeydown="if(event.key===\'Enter\'&&PPF)ppDone(PPF)"><div id="ppl" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto;padding:4px 0 0"></div>`;
+ ppDraw();$('#modal').style.display='flex';setTimeout(()=>{const e=$('#ppq');if(e)e.focus()},80);
+ (async()=>{try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;PPL=(data||[]).filter(x=>x.public_id!=me);if(PPR===res)ppDraw()}catch(e){}})()})}
 async function gift(id){if(UPB)return;const t=await pickPlayer('Подарить пасс 🎁');if(!t)return;UPB=true;sfxClick();
  try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;syncCoins(S);sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
 async function sendCoins(){if(UPB)return;const t=await pickPlayer('Отправить монеты 💸');if(!t)return;
