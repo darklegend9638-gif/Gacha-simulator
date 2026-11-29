@@ -65,6 +65,7 @@ nav button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;font-family
 nav button.on{background:var(--c2);color:#fff}
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;padding:16px;z-index:10}
 #modal .box{background:#171a3b;width:100%;max-width:520px;margin:auto;border-radius:28px;padding:18px 16px;max-height:100%;overflow:auto}
+.pc .pa{border:0!important;box-shadow:none}.pc.me .pa{outline:0!important}.tr .ta{border:0!important}.pc .pa,.tr .ta,.av{overflow:visible}.av img,.ta img,.pa img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .tt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;font-size:11px;font-weight:700;background:#ffffff14;color:#cbd5e1;vertical-align:middle}.tk{width:auto;padding:7px 12px;margin:0 6px 6px 0;font-size:13px}.tk.on{border-color:#8b7bff;background:#8b7bff33}
 .dlist{display:flex;flex-direction:column;gap:6px;max-height:min(300px,45vh);overflow-y:auto;margin:2px 0 10px;touch-action:pan-y;overscroll-behavior:contain}.dopt{width:100%;text-align:left;padding:13px 14px;margin:0;flex:none}.dopt:first-child{border-color:#8b7bff88}
 #dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:30;padding:20px;backdrop-filter:blur(4px)}
@@ -157,7 +158,7 @@ let SBP=null;function ensureSB(){if(sb)return Promise.resolve(true);if(SBP)retur
 const $=s=>document.querySelector(s);
 const RN=['Common','Uncommon','Rare','Epic','Mythic','Legendary','Secret','Divine','Astral'];
 const RC=['#9aa0a6','#4ade80','#38bdf8','#a855f7','#ec4899','#facc15','#ef4444','#fff3a0','#22d3ee'];
-const CH=[50,25,12,7,3.5,1.5,.7,.25,.05];
+const CH=[60,24,9,4,1.8,.6,.2,.06,.012];
 const NAMES=[["🪵 Щепка","🥄 Ложка","🧦 Носок"],["🍎 Яблоко","🔑 Ключ","🕯 Свеча"],["🛡 Щит","📜 Свиток","🧪 Зелье"],["⚔️ Меч","💍 Кольцо","🏹 Лук"],["🔮 Шар","👑 Корона","🦅 Грифон"],["🐉 Дракон","🔥 Феникс","⚡ Молния"],["🌑 Тень","🗝 Реликвия","👁 Око"],["😇 Ангел","☀️ Солнце","✨ Свет"],["🌌 Галактика","🪐 Планета","💫 Комета"]];
 const NICK=/^[A-Za-z0-9_А-Яа-яЁё]{3,16}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -248,8 +249,8 @@ async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSes
  const d=await rpc('me');if(d){S=d;syncCoins(d);render()}}
 const DISC=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.discount||0),0),50)/100:0;
 const SPD=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.spin_discount||0),0),50)/100:0;
-const caseCost=n=>Math.floor(10*n*(1-SPD()));
-const upCost=(k,l)=>Math.floor((k=='luck'?200*1.6**l:50*1.5**l)*(1-DISC()));
+const caseCost=n=>Math.floor(25*n*(1-SPD()));
+const upCost=(k,l)=>Math.floor((k=='luck'?400*1.85**l:120*1.65**l)*(1-DISC()));
 const LK=()=>S?S.p.luck+(S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.luck_bonus||0),0):0;
 const CHL=()=>{const l=LK(),w=CH.map((c,i)=>c*(1+l*.03*i)),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100)};
 const fp=n=>n>=10?n.toFixed(1):n>=1?n.toFixed(2):n.toFixed(3);
@@ -282,6 +283,16 @@ function syncCoins(d){BASE={c:d.p.coins,rate:d.rate,srv:d.srv!=null?d.srv*1000:D
 let UPB=false;
 async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S.p.income>=30))return;UPB=true;sfxClick();
  try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;syncCoins(d);beep(800,.15);render()}}finally{UPB=false}}
+function cropAva(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const n=192,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.82)}catch(e){no(e)}};im.onerror=()=>no(new Error('img'));im.src=u})}
+function pickAva(){if(UPB||!S)return;const i=document.createElement('input');i.type='file';i.accept='image/*';
+ i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;UPB=true;
+  try{const blob=await cropAva(f);
+   const up=await sb.storage.from('avatars').upload(S.p.public_id+'.jpg',blob,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});
+   if(up.error){err(up.error.message);return}
+   const d=await rpc('bump_avatar');if(d){S=d;syncCoins(d);sfxWin(3);if(!busy)render();openSet()}
+  }catch(e){err('Не удалось загрузить фото. Выбери другое изображение.')}finally{UPB=false}};i.click()}
+async function clearAva(){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('clear_my_avatar');if(d){S=d;syncCoins(d);if(!busy)render();openSet()}}finally{UPB=false}}
+async function admAva(id){const d=await rpc('admin_clear_avatar',{pid:id});if(d!==null)dlg({title:'Готово',text:'Аватар игрока убран'})}
 async function pickPlayer(title){let list=[];
  try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;list=(data||[]).filter(x=>x.public_id!=me)}catch(e){}
  let t=await dlg({title,text:'Выбери игрока из списка или введи ник/ID вручную',input:1,options:[{v:'__manual__',t:'✍️ Ввести ник или ID…'},...list.map(x=>({v:x.public_id,t:avE(x.username)+' '+x.username}))],cancel:1});if(!t)return null;
@@ -295,7 +306,7 @@ async function sendCoins(){if(UPB)return;const t=await pickPlayer('Отправ�
  try{const d=await rpc('send_coins',{target:t,amount:Math.floor(n)});if(d){S=d.me;syncCoins(S);sfxWin(5);if(!busy)render();dlg({title:'Монеты отправлены 💸',text:'Игроку '+d.to+' дошло '+fk(+d.got)+' 🪙 (комиссия '+fk(+d.fee)+')'})}}finally{UPB=false}}
 function openCos(q){if(!S)return;if(!q)sfxClick();const p=S.p,g=p.gems||0,own=p.owned||[],cos=S.cos||[];
  const row=c=>{const o=own.includes(c.id),eq=(c.kind=='frame'?p.frame:p.title)==c.id;
-  const pv=c.kind=='frame'?`<div class="ta" style="flex:none;background:${avc(p.username)}${frs(c.id)}">${avE(p.username)}</div>`:'<div class="ta" style="flex:none;background:#3b4054">🏷️</div>';
+  const pv=c.kind=='frame'?`<div class="ta" style="flex:none;background:${avc(p.username)}${frs(c.id)}">${avh(p)}</div>`:'<div class="ta" style="flex:none;background:#3b4054">🏷️</div>';
   return `<div class="row" style="gap:10px;padding:8px 0">${pv}<span style="flex:1">${esc(c.name)}</span>${o?`<button class="s" style="width:96px" onclick="cosEq('${c.kind}','${eq?'':c.id}')">${eq?'Снять':'Надеть'}</button>`:`<button class="btn" style="width:96px" ${g<c.gem_price?'disabled':''} onclick="cosBuy('${c.id}')">${c.gem_price} 💎</button>`}</div>`};
  $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><h3>🎨 Рамки</h3><div class="mut">💎 ${fk(g)}</div><div class="card">${cos.filter(c=>c.kind=='frame').map(row).join('')||'<span class="mut">Пока нет</span>'}</div><button class="s" onclick="openSet()">← Назад</button>`;$('#modal').style.display='flex'}
 async function cosBuy(id){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('buy_cosmetic',{cid:id});if(d){S=d;syncCoins(d);sfxWin(4);if(!busy)render();openCos(1)}}finally{UPB=false}}
@@ -307,9 +318,9 @@ const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾'
 const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
 const avc=n=>'#3b4054';
 async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my_rank');
- $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}${frs(p.frame)}">${avE(p.username)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}${ttl(p)}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div><div class="mut" style="margin-top:4px">${OWN?'👑 Владелец':ADM?'🛡️ Админ':'🎮 Игрок'}</div>
+ $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}${frs(p.frame)}">${avh(p)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}${ttl(p)}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div><div class="mut" style="margin-top:4px">${OWN?'👑 Владелец':ADM?'🛡️ Админ':'🎮 Игрок'}</div>
  <div class="chips st"><span id="sc">🪙 ${fk(coins)}</span><span id="sg">💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
- <h3>🎭 Аватар</h3><div class="card"><div class="ava">${AVS.map(e=>`<button class="${avE(p.username)==e?'on':''}" onclick="ST.av='${e}';sv();openSet();if(!busy)render()">${e}</button>`).join('')}</div></div>
+ <h3>🎭 Аватар</h3><div class="card"><button class="s" onclick="pickAva()">📷 Загрузить фото из галереи</button>${p.avatar_v>0?'<div class="gap"></div><button class="s" onclick="clearAva()">Вернуть эмодзи</button>':''}</div><div class="card"><div class="ava">${AVS.map(e=>`<button class="${avE(p.username)==e?'on':''}" onclick="ST.av='${e}';sv();openSet();if(!busy)render()">${e}</button>`).join('')}</div></div>
  <div class="card"><button class="s" onclick="openCos()">🎨 Рамки</button><div class="gap"></div><button class="s" onclick="sendCoins()">💸 Отправить монеты</button></div>
   <h3>⚙️ Настройки</h3><div class="card"><div class="mut">🎵 Музыка</div><input type="range" min="0" max="1" step=".05" value="${ST.mv}" oninput="ST.mv=+this.value;if(MG)MG.gain.value=ST.mv;sv()"></div>
  <div class="card"><div class="mut">🔊 Громкость звуков</div><input type="range" min="0" max="1" step=".05" value="${ST.sv}" oninput="ST.sv=+this.value;if(SG)SG.gain.value=ST.sv;sv()"></div>
@@ -335,7 +346,7 @@ async function admHTML(){
  if(x)h+=`<div class="card adm"><div class="ah"><div class="av" style="background:${avc(x.username)}">${avE(x.username)}</div><b>${esc(x.username)}</b>${isV(x)?VB:''}${x.banned?'<span class="bn">🚫 '+esc(x.ban_reason||'бан')+'</span>':''}</div>
  <button class="s" onclick="admGive(${id})">+/- монеты</button><div class="gap"></div><button class="s" onclick="admGems(${id})">+/- гемы</button><div class="gap"></div><button class="s" onclick="admLv(${id},${x.luck},${x.income})">Уровни</button><div class="gap"></div>
  <button class="s" onclick="admPass(${id})">Выдать пасс</button><div class="gap"></div>${x.username==S.p.username?'':`<button class="s ${x.banned?'':'danger'}" onclick="admBan(${id},${!x.banned})">${x.banned?'Разбанить':'Бан'}</button><div class="gap"></div>`}
- <button class="s danger" onclick="admReset(${id})">Сброс игрока</button>${OWN&&!x.is_owner?`<div class="gap"></div><button class="wide" onclick="admRole(${id},${!x.is_admin})">${x.is_admin?'Забрать админку':'Выдать админку'}</button>`:''}</div>`;
+ <button class="s" onclick="admAva(${id})">Убрать аватар</button><div class="gap"></div><button class="s danger" onclick="admReset(${id})">Сброс игрока</button>${OWN&&!x.is_owner?`<div class="gap"></div><button class="wide" onclick="admRole(${id},${!x.is_admin})">${x.is_admin?'Забрать админку':'Выдать админку'}</button>`:''}</div>`;
  return h}
 function admPick(){sfxClick();$('#mb').innerHTML='<div class="row" style="padding:0 0 12px"><h3 style="margin:0">Выбери игрока</h3><button class="x" style="position:static;margin:0" onclick="closeSet()">×</button></div><div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding:0">'+ADMPL.map(y=>`<button class="s pk plb ${y.public_id==admSel?'on':''}" onclick="admSel=${y.public_id};closeSet();render()"><span>${avE(y.username)} ${esc(y.username)}</span></button>`).join('')+'</div>';$('#modal').style.display='flex'}
 async function admRole(id,fl){if(await yes((fl?'Выдать':'Забрать')+' админку у #'+id+'?')){await rpc('admin_set_admin',{pid:id,flag:fl});await load()}}
@@ -351,6 +362,8 @@ async function admReset(id){if(await yes('Сбросить игрока #'+id+'?
 const MED=['🥇','🥈','🥉'];
 const FR={fr_gold:'box-shadow:0 0 0 3px #fbbf24,0 0 12px #fbbf2499',fr_ice:'box-shadow:0 0 0 3px #7dd3fc,0 0 12px #38bdf899',fr_fire:'box-shadow:0 0 0 3px #fb923c,0 0 14px #ef4444cc',fr_neon:'box-shadow:0 0 0 3px #a78bfa,0 0 14px #e879f9cc',fr_rainbow:'box-shadow:0 0 0 3px #f472b6,0 0 0 6px #60a5fa,0 0 14px #34d399aa'};
 const frs=f=>FR[f]?';'+FR[f]:'';
+const AVU=r=>SB_URL+'/storage/v1/object/public/avatars/'+r.public_id+'.jpg?v='+r.avatar_v;
+const avh=r=>r&&r.avatar_v>0?`<img src="${AVU(r)}" alt="" decoding="async" onerror="this.style.display='none'">`:avE(r.username);
 const cosName=id=>((S&&S.cos||[]).find(c=>c.id==id)||{}).name||'';
 const ttl=()=>'';
 let INVS='rar';function setInv(k){INVS=k;sfxClick();render()}
@@ -358,8 +371,8 @@ function setTop(k){if(busy||topKind==k)return;topKind=k;sfxClick();render()}
 const VB='<span class="vip">VIP</span>',isV=r=>r&&(r.vip||(r.passes||[]).includes('vip'));
 const topHTML=d=>{d=d||[];if(!d.length)return '<div class="card tem mut">Пока никого нет</div>';
  const me=r=>S&&r.public_id==S.p.public_id,C=['#fbbf24','#cbd5e1','#f59e0b'],tv=r=>topKind=='gems'?fk(r.gems||0)+' 💎':topKind=='opened'?fk(r.opened||0)+' 🎁':topKind=='best'?(r.best>=0?RN[r.best]:'—')+' 🏆':fk(me(r)?coins:r.coins)+' 🪙',
-  av=r=>`<div class="ta" style="background:${avc(r.username)}${frs(r.frame)}">${avE(r.username)}</div>`;
- const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}${frs(r.frame)}">${i==0?'<span class="cr">👑</span>':''}${avE(r.username)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}</div><div class="pv">${tv(r)}</div><div class="pb">${i+1}</div></div>`}).join('');
+  av=r=>`<div class="ta" style="background:${avc(r.username)}${frs(r.frame)}">${avh(r)}</div>`;
+ const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}${frs(r.frame)}">${i==0?'<span class="cr">👑</span>':''}${avh(r)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}</div><div class="pv">${tv(r)}</div><div class="pb">${i+1}</div></div>`}).join('');
  const rest=d.slice(3).map((r,k)=>`<div class="tr ${me(r)?'me':''}"><span class="rk">${k+4}</span>${av(r)}<span class="tn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}${me(r)?'<i>ты</i>':''}</span><b>${tv(r)}</b></div>`).join('');
  return `<div class="card"><div class="pod">${pod}</div></div>${rest?`<div class="card" style="padding:8px">${rest}</div>`:''}`};
 let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB||!calm())return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:topKind,lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
@@ -406,7 +419,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  <input id="u" placeholder="Ник" maxlength="16" autocomplete="username"><div class="pw"><input id="p" type="password" placeholder="Пароль" autocomplete="current-password"><button type="button" class="eye" onclick="eye(this)" aria-label="Показать пароль"><svg viewBox="0 0 24 24"><g class="c"><path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c5 0 8.5 3.5 10 6-.6 1-1.5 2.2-2.7 3.2M6.6 7.6C4.6 9 3.2 10.8 2 12c1.5 2.5 5 6 10 6 1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g><g class="o"><path d="M2 12c1.5-2.5 5-6 10-6s8.5 3.5 10 6c-1.5 2.5-5 6-10 6S3.5 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></g></svg></button></div>
  <div class="gap"></div><button class="btn" onclick="auth(false)">Войти</button><div class="or"><i></i><span>или</span><i></i></div><button class="btn s" onclick="auth(true)">Создать аккаунт</button></div>`;return}
  const p=S.p;let h=`<div class="hdr"><div class="logo">Gacha<span>UP</span></div><div class="pill"><b>🪙 <span id="c">${fk(coins)}</span></b><small>💎 ${fk(p.gems||0)} · +${fr(S.rate)}/сек</small></div>
- <div class="av" onclick="openSet()" style="background:${avc(p.username)}${frs(p.frame)}">${avE(p.username)}</div></div>`;
+ <div class="av" onclick="openSet()" style="background:${avc(p.username)}${frs(p.frame)}">${avh(p)}</div></div>`;
  if(tab=='case'){idle();
   h+=`<div class="card"><div class="ar">▼</div><div class="rolls">`+
   Array.from({length:mult},(_,i)=>`<div class="rw"><div class="st" id="st${i}">${IDLE[i].map(t=>tile(t)).join('')}</div></div>`).join('')+`<div class="mid"></div></div><div class="ar">▲</div>
