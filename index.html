@@ -148,6 +148,10 @@ nav button i{font-style:normal;font-size:20px;line-height:1}nav button span{disp
 const APP_VER='__VER__';
 const SB_URL='https://mzhhdepeossvtffpmvug.supabase.co', SB_KEY='sb_publishable_Q08bj2etjFTriwK9dHJJPw_eN6avF6w';
 let sb;try{if(SB_URL.startsWith('http'))sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+/* если при запуске не было сети, библиотека (CDN) не загрузилась - подгружаем её заново, когда сеть появится */
+let SBP=null;function ensureSB(){if(sb)return Promise.resolve(true);if(SBP)return SBP;
+ SBP=new Promise(res=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  e.onload=()=>{try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(x){}res(!!sb)};e.onerror=()=>{e.remove();res(false)};document.head.appendChild(e)}).finally(()=>{SBP=null});return SBP}
 const $=s=>document.querySelector(s);
 const RN=['Common','Uncommon','Rare','Epic','Mythic','Legendary','Secret','Divine','Astral'];
 const RC=['#9aa0a6','#4ade80','#38bdf8','#a855f7','#ec4899','#facc15','#ef4444','#fff3a0','#22d3ee'];
@@ -230,11 +234,11 @@ function rpc(n,a,quiet){const thr=THR.includes(n);const run=async()=>{let r;if(t
 let OFF=false,OFFT=0;const offEl=document.createElement('div');offEl.id='off';
 offEl.innerHTML='<div class="ob"><div class="oe">📡</div><h3>Нет интернета</h3><p class="mut">Игра приостановлена. Подключись к сети, и всё продолжится автоматически.</p><button class="btn" onclick="offRetry()">Повторить</button></div>';document.body.appendChild(offEl);
 function setOff(v){if(v===OFF)return;OFF=v;offEl.style.display=v?'flex':'none';document.body.classList.toggle('nos',v||$('#modal').style.display=='flex'||$('#dlg').style.display=='flex');
- if(v){busy=false;try{lockUI(false)}catch(e){}clearInterval(OFFT);OFFT=setInterval(offRetry,3000)}else{clearInterval(OFFT);if(S)load()}}
-async function offRetry(){if(!navigator.onLine)return;try{const r=await Promise.race([sb.rpc(S?'me':'is_admin'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),5000))]);if(r&&r.error&&/fetch|network/i.test(r.error.message||''))return;setOff(false)}catch(e){}}
+ if(v){busy=false;try{lockUI(false)}catch(e){}clearInterval(OFFT);OFFT=setInterval(offRetry,3000)}else{clearInterval(OFFT);load()}}
+async function offRetry(){if(!navigator.onLine)return;if(!sb){if(!await ensureSB())return;if(OFF)setOff(false);else load();return}try{const r=await Promise.race([sb.rpc(S?'me':'is_admin'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),5000))]);if(r&&r.error&&/fetch|network/i.test(r.error.message||''))return;setOff(false)}catch(e){}}
 window.addEventListener('offline',()=>setOff(true));window.addEventListener('online',offRetry);
 if(!navigator.onLine)setOff(true);
-async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){S=null;CUR=null;return render()}
+async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){if(!navigator.onLine){setOff(true);return}S=null;CUR=null;return render()}
  if(CUR&&CUR!==session.user.id){const t=tab;resetState();tab='case'}CUR=session.user.id;if(!ONL)await goOnline();
  if(ADM===null){for(let t=0;t<3&&ADM===null;t++){const r=await sb.rpc('is_admin');if(!r.error){ADM=!!r.data;if(ADM){const o=await sb.rpc('is_owner');OWN=!o.error&&!!o.data}}else await new Promise(z=>setTimeout(z,500))}}
  const d=await rpc('me');if(d){S=d;syncCoins(d);render()}}
@@ -324,8 +328,21 @@ const topHTML=d=>{d=d||[];if(!d.length)return '<div class="card tem mut">Пок�
  const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}">${i==0?'<span class="cr">👑</span>':''}${avE(r.username)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}</div><div class="pv">${fk(me(r)?coins:r.coins)} 🪙</div><div class="pb">${i+1}</div></div>`}).join('');
  const rest=d.slice(3).map((r,k)=>`<div class="tr ${me(r)?'me':''}"><span class="rk">${k+4}</span>${av(r)}<span class="tn">${esc(r.username)}${isV(r)?VB:''}${me(r)?'<i>ты</i>':''}</span><b>${fk(me(r)?coins:r.coins)} 🪙</b></div>`).join('');
  return `<div class="card"><div class="pod">${pod}</div></div>${rest?`<div class="card" style="padding:8px">${rest}</div>`:''}`};
-let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB)return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
+let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB||!calm())return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
 setInterval(refreshTop,500);
+/* ---------- тапы: палец на экране / "съеденный" клик ---------- */
+let PTR=false,PTU=0,PEND=false;const calm=()=>!PTR&&Date.now()-PTU>400;
+(()=>{let d=null,ck=0;
+ document.addEventListener('click',()=>{ck=Date.now()},true);
+ document.addEventListener('pointerdown',e=>{PTR=true;d=e.pointerType=='mouse'?null:{x:e.clientX,y:e.clientY,t:Date.now()}},{passive:true,capture:true});
+ document.addEventListener('pointercancel',()=>{PTR=false;PTU=Date.now();d=null},{passive:true,capture:true});
+ document.addEventListener('pointerup',e=>{PTR=false;PTU=Date.now();const s=d;d=null;
+  if(!s||Date.now()-s.t>450||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10)return;
+  const t0=Date.now(),x=e.clientX,y=e.clientY;
+  /* после прокрутки браузер иногда глотает первый тап (останавливает инерцию) - если клика нет, кликаем сами */
+  setTimeout(()=>{if(ck>=t0-5)return;const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('button,[onclick]');
+   if(b&&!b.disabled&&!b.closest('.lock'))b.click()},150)},{passive:true,capture:true});
+})();
 /* ---------- интерфейс ---------- */
 const upHTML=p=>{const lc=upCost('luck',p.luck),ic=upCost('income',p.income),lm=p.luck>=20,im=p.income>=30;return `<div class="upg"><div class="card"><div class="ttl" style="font-size:17px">🍀 Удача · ур.${p.luck}/20</div><div class="mut">Выше шанс редких предметов</div><div class="bar"><i style="width:${p.luck*5}%"></i></div><button class="btn" data-cost="${lc}" data-max="${lm?1:0}" onclick="up('luck')" ${lm||coins<lc?'disabled':''}>${lm?'Максимум':fk(lc)+' 🪙'}</button></div>
   <div class="card"><div class="ttl" style="font-size:17px">💰 Доход · ур.${p.income}/30</div><div class="mut">+1 монета/сек за уровень. Сейчас ${fr(S.rate)}/сек</div><div class="bar"><i style="width:${p.income/30*100}%"></i></div><button class="btn" data-cost="${ic}" data-max="${im?1:0}" onclick="up('income')" ${im||coins<ic?'disabled':''}>${im?'Максимум':fk(ic)+' 🪙'}</button></div></div>`};
@@ -369,13 +386,13 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
 let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if(ch&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm')render()}catch(e){}finally{POLL=false}},500);
-setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&!$('#modal').style.display.includes('flex'))load()},30000);
+ const d=r.data,ch=SIGN(d)!=SIGN(S);const np=(d.p.passes||[]).filter(x=>!(S.p.passes||[]).includes(x));S=d;if(np.length&&!busy)dlg({title:'Тебе подарили пасс 🎁',text:np.map(x=>(d.shop.find(z=>z.id==x)||{}).name||x).join(', ')});if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
+setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&calm()&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('go_offline').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goOffline();else if(S&&!busy)load()});
 window.addEventListener('pagehide',goOffline);document.addEventListener('pause',goOffline);
 const T0=Date.now();let bootDone=false;
 function hideBoot(){if(bootDone)return;bootDone=true;const b=$('#boot');if(!b)return;setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),600)},Math.max(0,1200-(Date.now()-T0)))}
 setTimeout(hideBoot,8000);
-(sb?load():Promise.resolve(render())).catch(()=>{}).finally(hideBoot);
+(sb?load():ensureSB().then(ok=>ok?load():setOff(true))).catch(()=>{}).finally(hideBoot);
 </script></body></html>
