@@ -280,7 +280,7 @@ async function up(k){if(UPB)return;if((k=='luck'&&S.p.luck>=20)||(k=='income'&&S
  try{const d=await rpc('upgrade',{kind:k},1);if(d){S=d;syncCoins(d);beep(800,.15);render()}}finally{UPB=false}}
 async function gift(id){if(UPB)return;UPB=true;let list=[];
  try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;list=(data||[]).filter(x=>x.public_id!=me)}catch(e){}finally{UPB=false}
- let t=await dlg({title:'Подарить пасс 🎁',text:'Выбери игрока из списка или введи ник/ID вручную',input:1,options:[{v:'__manual__',t:'✍️ Ввести ник или ID…'},...list.map(x=>({v:x.public_id,t:x.username}))],cancel:1});if(!t)return;
+ let t=await dlg({title:'Подарить пасс 🎁',text:'Выбери игрока из списка или введи ник/ID вручную',input:1,options:[{v:'__manual__',t:'✍️ Ввести ник или ID…'},...list.map(x=>({v:x.public_id,t:avE(x.username)+' '+x.username}))],cancel:1});if(!t)return;
  if(t==='__manual__'){t=await ask('Ник или ID игрока, которому подарить пасс');if(!t)return}
  UPB=true;sfxClick();
  try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;syncCoins(S);sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
@@ -289,7 +289,7 @@ async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;
 /* ---------- настройки (аватар) ---------- */
 const AVS=['🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐲','🤖','👾','🐧','🦉','🐺','🐱','🐶','🦋','🐻','🐨','🐵','🦖','👻','💀','🔥','⭐'];
 const avE=n=>{if(ST.av&&S&&S.p.username==n)return ST.av;let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVS.length;return AVS[h]};
-const avc=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+60)%360} 70% 40%))`};
+const avc=n=>'#3b4054';
 async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my_rank');
  $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}">${avE(p.username)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div>
  <div class="chips st"><span>🪙 ${fk(coins)}</span><span>💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
