@@ -147,8 +147,8 @@ nav{background:linear-gradient(180deg,#1b1f55ee,#12153aee);box-shadow:0 10px 30p
 nav button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 0!important;font-size:9px!important;letter-spacing:-.3px!important}
 nav button i{font-style:normal;font-size:20px;line-height:1}nav button span{display:block;max-width:100%;line-height:1.1}
 
-.pc .pa::before{content:"";position:absolute;inset:-8px;border-radius:50%;pointer-events:none;padding:0;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));animation:pring 4s linear infinite}
-.pc .pa::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 22px 4px var(--m),inset 0 0 14px var(--m);opacity:.55;animation:pglow 2.2s ease-in-out infinite}
+.pc .pa::before{content:"";position:absolute;inset:-8px;border-radius:50%;pointer-events:none;padding:0;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));animation:pring 4s linear infinite;animation-delay:var(--d,0s)}
+.pc .pa::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 22px 4px var(--m),inset 0 0 14px var(--m);opacity:.55;animation:pglow 2.2s ease-in-out infinite;animation-delay:var(--g,0s)}
 .pc.p1{--ring:conic-gradient(#fff6c2,#fbbf24,#f59e0b,#fff6c2,#fde047,#b45309,#fff6c2)}
 .pc.p2{--ring:conic-gradient(#fff,#cbd5e1,#7dd3fc,#fff,#94a3b8,#e2e8f0,#fff)}
 .pc.p3{--ring:conic-gradient(#ffe2c4,#fb923c,#c2410c,#ffe2c4,#ea580c,#7c2d12,#ffe2c4)}
@@ -316,14 +316,9 @@ function ppDone(v){const r=PPR;PPR=null;closeSet();if(r)r(v==null?null:String(v)
 function pickPlayer(title){return new Promise(res=>{if(PPR)PPR(null);PPR=res;PPQ='';PPL=[];PPF='';
  $('#mb').innerHTML=`<div class="row" style="padding:0 0 8px"><h3 style="margin:0">${esc(title)}</h3><button class="x" style="position:static;margin:0" onclick="ppDone(null)">×</button></div><input id="ppq" placeholder="🔍 Ник или ID" autocomplete="off" autocapitalize="off" enterkeyhint="go" oninput="PPQ=this.value;ppDraw();clearTimeout(window._ppt);window._ppt=setTimeout(ppFetch,250)" onkeydown="if(event.key===\'Enter\'&&PPF)ppDone(PPF)"><div id="ppl" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto;padding:4px 0 0"></div>`;
  ppDraw();$('#modal').style.display='flex';setTimeout(()=>{const e=$('#ppq');if(e)e.focus()},80);
- (async()=>{try{const {data}=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;PPL=(data||[]).filter(x=>x.public_id!=me);if(PPR===res)ppDraw()}catch(e){}})()})}
+ (async()=>{try{let r=await sb.rpc('search_players',{q:''});if(r.error||!Array.isArray(r.data))r=await sb.rpc('top_players',{kind:'coins',lim:100});const me=S&&S.p&&S.p.public_id;PPL=(r.data||[]).filter(x=>x.public_id!=me);if(PPR===res)ppDraw()}catch(e){}})()})}
 async function gift(id){if(UPB)return;const t=await pickPlayer('Подарить пасс 🎁');if(!t)return;UPB=true;sfxClick();
  try{const d=await rpc('gift_pass',{target:t,pid:id});if(d){S=d.me;syncCoins(S);sfxWin(5);render();dlg({title:'Подарок отправлен 🎁',text:'Игрок '+d.to+' получил пасс.'})}}finally{UPB=false}}
-async function sendCoins(){if(UPB)return;const t=await pickPlayer('Отправить монеты 💸');if(!t)return;
- const a=await ask('Сколько монет отправить? Комиссия 10%, минимум 100, не больше половины твоих монет.');if(!a)return;
- const n=Number(String(a).replace(/[\s_,]/g,''));if(!isFinite(n)||n<100)return err('Минимум 100 монет');
- UPB=true;sfxClick();
- try{const d=await rpc('send_coins',{target:t,amount:Math.floor(n)});if(d){S=d.me;syncCoins(S);sfxWin(5);if(!busy)render();dlg({title:'Монеты отправлены 💸',text:'Игроку '+d.to+' дошло '+fk(+d.got)+' 🪙 (комиссия '+fk(+d.fee)+')'})}}finally{UPB=false}}
 async function buy(id){if(UPB)return;if(S.p.passes.includes(id))return;UPB=true;sfxClick();
  try{const d=await rpc('buy_pass',{pid:id},1);if(d){S=d;syncCoins(d);sfxWin(5);render()}}finally{UPB=false}}
 /* ---------- настройки (аватар) ---------- */
@@ -334,7 +329,7 @@ async function openSet(){if(!S)return;sfxClick();const p=S.p,rk=await sb.rpc('my
  $('#mb').innerHTML=`<button class="x" onclick="closeSet()">×</button><div class="hero"><div class="av big" style="background:${avc(p.username)}">${avh(p)}</div><div class="hn">${esc(p.username)}${p.passes&&p.passes.includes('vip')?VB:''}${ttl(p)}</div><div class="mut">ID ${p.public_id} · место #${rk.data??'-'}</div><div class="mut" style="margin-top:4px">${OWN?'👑 Владелец':ADM?'🛡️ Админ':'🎮 Игрок'}</div>
  <div class="chips st"><span id="sc">🪙 ${fk(coins)}</span><span id="sg">💎 ${fk(p.gems||0)}</span><span>🎁 ${p.opened}</span><span>🏆 ${p.best>=0?RN[p.best]:'—'}</span></div></div>
  <h3>🎭 Аватар</h3><div class="card"><button class="s" onclick="pickAva()">📷 Загрузить фото из галереи</button></div><div class="card"><div class="ava">${AVS.map(e=>`<button class="${avE(p.username)==e?'on':''}" onclick="pickEm('${e}')">${e}</button>`).join('')}</div></div>
- <div class="card"><button class="s" onclick="sendCoins()">💸 Отправить монеты</button></div>
+ 
   <h3>⚙️ Настройки</h3><div class="card"><div class="mut">🎵 Музыка</div><input type="range" min="0" max="1" step=".05" value="${ST.mv}" oninput="ST.mv=+this.value;if(MG)MG.gain.value=ST.mv;sv()"></div>
  <div class="card"><div class="mut">🔊 Громкость звуков</div><input type="range" min="0" max="1" step=".05" value="${ST.sv}" oninput="ST.sv=+this.value;if(SG)SG.gain.value=ST.sv;sv()"></div>
  <div class="card"><div class="row"><span>🔊 Звуки</span><button class="s" style="width:90px" onclick="ST.sfx=!ST.sfx;sv();openSet()">${ST.sfx?'Вкл':'Выкл'}</button></div>
@@ -391,7 +386,7 @@ const VB='<span class="vip">VIP</span>',isV=r=>r&&(r.vip||(r.passes||[]).include
 const topHTML=d=>{d=d||[];if(!d.length)return '<div class="card tem mut">Пока никого нет</div>';
  const me=r=>S&&r.public_id==S.p.public_id,C=['#fbbf24','#cbd5e1','#f59e0b'],tv=r=>topKind=='gems'?fk(r.gems||0)+' 💎':topKind=='opened'?fk(r.opened||0)+' 🎁':topKind=='best'?(r.best>=0?RN[r.best]:'—')+' 🏆':fk(me(r)?coins:r.coins)+' 🪙',
   av=r=>`<div class="ta" style="background:${avc(r.username)}">${avh(r)}</div>`;
- const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'}"><div class="pa" style="background:${avc(r.username)}">${i==0?'<span class="cr">👑</span>':''}${avh(r)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}</div><div class="pv">${tv(r)}</div><div class="pb">${i+1}</div></div>`}).join('');
+ const pod=[1,0,2].filter(i=>d[i]).map(i=>{const r=d[i];return `<div class="pc p${i+1} ${me(r)?'me':''}" style="--m:${i==1?'#cbd5e1':i==0?'#fbbf24':'#f59e0b'};--d:${-((Date.now()%(i==0?3000:4000))/1000).toFixed(3)}s;--g:${-((Date.now()%2200)/1000).toFixed(3)}s"><div class="pa" style="background:${avc(r.username)}">${i==0?'<span class="cr">👑</span>':''}${avh(r)}</div><div class="pn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}</div><div class="pv">${tv(r)}</div><div class="pb">${i+1}</div></div>`}).join('');
  const rest=d.slice(3).map((r,k)=>`<div class="tr ${me(r)?'me':''}"><span class="rk">${k+4}</span>${av(r)}<span class="tn">${esc(r.username)}${isV(r)?VB:''}${ttl(r)}${me(r)?'<i>ты</i>':''}</span><b>${tv(r)}</b></div>`).join('');
  return `<div class="card"><div class="pod">${pod}</div></div>${rest?`<div class="card" style="padding:8px">${rest}</div>`:''}`};
 let TOPB=false;async function refreshTop(){if(tab!='top'||!S||busy||OFF||TOPB||!calm())return;TOPB=true;try{const {data}=await sb.rpc('top_players',{kind:topKind,lim:50});const e=$('#tl');if(e&&tab=='top'&&data)e.innerHTML=topHTML(data)}catch(e){}finally{TOPB=false}}
