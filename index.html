@@ -144,7 +144,7 @@ nav{background:linear-gradient(180deg,#1b1f55ee,#12153aee);box-shadow:0 10px 30p
 #off{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:24px;background:#080a1ff2;backdrop-filter:blur(8px);touch-action:none}
 #off .ob{width:100%;max-width:360px;text-align:center;padding:28px 22px;border-radius:30px;background:linear-gradient(165deg,#272b73,#14173d 70%);border:1px solid #ffffff1c;box-shadow:0 24px 60px #000a}
 #off .oe{font-size:54px;animation:fl 2.4s ease-in-out infinite}#off h3{margin:10px 0 6px;font-size:22px;justify-content:center;text-align:center}#off p{margin:0 0 18px}
-nav button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 0!important;font-size:9px!important;letter-spacing:-.3px!important}
+nav button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:14px 0!important;font-size:12px!important;letter-spacing:-.2px!important}
 nav button i{font-style:normal;font-size:20px;line-height:1}nav button span{display:block;max-width:100%;line-height:1.1}
 
 .pc .pa::before{content:"";position:absolute;inset:-8px;border-radius:50%;pointer-events:none;padding:0;background:var(--ring);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.5px));animation:pring 4s linear infinite;animation-delay:var(--d,0s)}
@@ -454,7 +454,7 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
   h+=`<div class="tp"><div class="tph"><div class="ttl">🏆 Топ игроков</div></div><div style="display:flex;flex-wrap:wrap;margin:0 4px 6px">${[['coins','🪙 Монеты'],['gems','💎 Гемы'],['opened','🎁 Кейсы'],['best','🏆 Редкость']].map(([k,n])=>`<button class="s tk ${topKind==k?'on':''}" onclick="setTop('${k}')">${n}</button>`).join('')}</div><div id="tl">${topHTML(data)}</div></div>`}
  if(tab=='adm'&&ADM){try{h+=await admHTML()}catch(e){h+='<div class="card mut" style="text-align:center">Не удалось загрузить админку<div class="gap"></div><button class="s" onclick="render()">Повторить</button></div>'}}
  const T=[['case','🎁','Кейсы'],['shop','🎫','Магазин'],['inv','🎒','Инвентарь'],['top','🏆','Топ'],...(ADM?[['adm','🛠','Админ']]:[])];
- h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" data-k="${k}" onclick="goTab('${k}')"><i>${i}</i><span>${t}</span></button>`).join('')}</nav>`;
+ h+=`<nav>${T.map(([k,i,t])=>`<button class="${tab==k?'on':''}" data-k="${k}" onclick="goTab('${k}')"><span>${t}</span></button>`).join('')}</nav>`;
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length].join('|');
