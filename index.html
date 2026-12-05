@@ -198,6 +198,9 @@ const SFX=['','к','М','Б','Т','Qa','Qi','Sx','Sp','Oc','No','Dc'];
 const fk=n=>{n=Math.floor(n);if(n<1000)return String(n);let i=Math.min(Math.floor(Math.log10(n)/3),11),v=n/10**(3*i);if(v<1&&i>0){i--;v=n/10**(3*i)}v=Math.floor(v*10)/10;if(v>=1000&&i<11){i++;v=Math.floor(n/10**(3*i)*10)/10}return String(v).replace(/\.0$/,'')+SFX[i]};
 const fr=n=>n>=1000?fk(n):n>=100?f(n):String(Math.round(n*10)/10);
 const emo=it=>it.split(' ')[0], nm=it=>it.slice(it.indexOf(' ')+1);
+/* часы игры: монотонные и сверяются с сервером, перевод времени на устройстве ни на что не влияет */
+const _D=Date.now.bind(Date),_pn=()=>performance.now();let _A=_D()-_pn(),_OFF=0;
+Date.now=()=>Math.round(_A+_pn()+_OFF);
 let ST=Object.assign({mv:.6,sfx:true,fast:false,sv:1,vib:true},(()=>{try{return JSON.parse(localStorage.getItem('gs'))||{}}catch(e){return{}}})());
 const sv=()=>{try{localStorage.setItem('gs',JSON.stringify(ST))}catch(e){}};
 let S=null,ADM=null,tab='case',coins=0,popup='',mult=1,busy=false,LIVE=[],IDLE=[],topKind='coins',admQ='',admSel=null,OWN=false,ADMPL=[],admView='p';
@@ -277,7 +280,7 @@ if(!navigator.onLine)setOff(true);
 async function load(){if(busy)return;const {data:{session}}=await sb.auth.getSession();if(!session){if(!navigator.onLine){setOff(true);return}S=null;CUR=null;return render()}
  if(CUR&&CUR!==session.user.id){const t=tab;resetState();tab='case'}CUR=session.user.id;if(!ONL)await goOnline();
  if(ADM===null){for(let t=0;t<3&&ADM===null;t++){const r=await sb.rpc('is_admin');if(!r.error){ADM=!!r.data;if(ADM){const o=await sb.rpc('is_owner');OWN=!o.error&&!!o.data}}else await new Promise(z=>setTimeout(z,500))}}
- const d=await rpc('me');if(d){S=d;syncCoins(d);render();seasonChk();schedNotif()}}
+ const d=await rpc('me');if(d&&d.now)_OFF+=d.now*1000-Date.now();if(d){S=d;syncCoins(d);render();seasonChk();schedNotif()}}
 const DISC=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.discount||0),0),50)/100:0;
 const SPD=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.spin_discount||0),0),50)/100:0;
 const caseCost=n=>Math.floor(10*n*(1-SPD()));
@@ -398,8 +401,8 @@ function rareFx(x){return new Promise(res=>{const o=document.createElement('div'
 /* ---------- пуш-уведомления (Capacitor Local Notifications; в браузере ничего не делают) ---------- */
 let NTF=0;async function schedNotif(){try{const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN||!S||Date.now()-NTF<60000)return;NTF=Date.now();
  const pr=await LN.requestPermissions();if(pr.display!=='granted')return;await LN.cancel({notifications:[{id:1},{id:2},{id:3}]});
- const n=new Date(),nx=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1,0,5),list=[{id:1,title:'📅 Ежедневный бонус',body:'Забери награду за сегодня!',schedule:{at:new Date(nx),every:'day',allowWhileIdle:true}}];
- const e=S.season&&S.season.ends*1000;if(e){if(e-864e5>Date.now())list.push({id:2,title:'🗓 Сезон заканчивается',body:'Остался день до сброса прогресса.',schedule:{at:new Date(e-864e5),allowWhileIdle:true}});if(e>Date.now())list.push({id:3,title:'🎉 Новый сезон!',body:'Прогресс обнулён. Время начинать заново!',schedule:{at:new Date(e+6e4),allowWhileIdle:true}})}
+ const n=new Date(Date.now()),dv=t=>new Date(t-(Date.now()-_D())),nx=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1,0,5),list=[{id:1,title:'📅 Ежедневный бонус',body:'Забери награду за сегодня!',schedule:{at:dv(nx),every:'day',allowWhileIdle:true}}];
+ const e=S.season&&S.season.ends*1000;if(e){if(e-864e5>Date.now())list.push({id:2,title:'🗓 Сезон заканчивается',body:'Остался день до сброса прогресса.',schedule:{at:dv(e-864e5),allowWhileIdle:true}});if(e>Date.now())list.push({id:3,title:'🎉 Новый сезон!',body:'Прогресс обнулён. Время начинать заново!',schedule:{at:dv(e+6e4),allowWhileIdle:true}})}
  await LN.schedule({notifications:list})}catch(e){}}
 /* ---------- ОБМЕНЫ ---------- */
 let TR={d:null,pid:0,name:'',mine:[],th:[],give:{},want:{},gg:0,wg:0,tg:0};
@@ -553,8 +556,8 @@ async function render(force){const A=$('#app');if(busy&&!force&&S&&tab=='case')r
  if(rid!==RID)return;A.innerHTML=h;if(tab=='case')layout()}
 setInterval(()=>{if(S&&!OFF&&!document.hidden){coins=live();if(busy)return;const c=$('#c');if(c)c.textContent=fk(coins);document.querySelectorAll('[data-cost]').forEach(b=>{b.disabled=b.dataset.max==='1'||coins<+b.dataset.cost})}},100);
 const SIGN=d=>[d.p.gems,d.p.luck,d.p.income,(d.p.passes||[]).join(),d.p.opened,d.inv.length,d.season&&d.season.num].join('|');
-let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();const t0=Date.now();const r=await sb.rpc('me');const t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
- const d=r.data,ch=SIGN(d)!=SIGN(S);S=d;seasonChk();if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);setProf();if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
+let POLL=false;setInterval(async()=>{if(!S||busy||OFF||POLL||document.hidden)return;POLL=true;try{if(!ONL)await goOnline();let t0=Date.now();const r=await sb.rpc('me');let t1=Date.now();if(r.error){if(/fetch|network/i.test(r.error.message||''))setOff(true);if(/заблокирован/i.test(r.error.message||''))kick(r.error.message);return}
+ const d=r.data;if(d.now&&t1-t0<2000){const dl=d.now*1000-(t0+t1)/2;_OFF+=dl;t0+=dl;t1+=dl;if(Math.abs(dl)>50)OFFR=1e9}const ch=SIGN(d)!=SIGN(S);S=d;seasonChk();if(d.srv!=null&&!r.error){const rtt=t1-t0;if(rtt<=OFFR+30||t1-OFFT0>60000){OFFR=rtt;OFFT0=t1;OFFS=d.srv*1000-(t0+t1)/2}}syncCoins(d);setProf();if((ch||PEND)&&$('#modal').style.display!='flex'&&$('#dlg').style.display!='flex'&&!busy&&tab!='adm'){if(calm()){PEND=false;render()}else PEND=true}}catch(e){}finally{POLL=false}},500);
 setInterval(()=>{if(S&&!busy&&!OFF&&!document.hidden&&calm()&&!$('#modal').style.display.includes('flex'))load()},30000);
 const goOffline=()=>{if(S&&ONL){ONL=false;try{sb.rpc('go_offline').then(()=>{},()=>{})}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){goOffline();BASE=null}else if(S&&!busy)load()});
