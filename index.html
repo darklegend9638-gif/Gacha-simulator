@@ -287,7 +287,7 @@ const SPD=()=>S?Math.min((S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduc
 const caseCost=n=>Math.floor(10*n*(1-SPD()));
 const upCost=(k,l)=>Math.floor((k=='luck'?400*1.85**l:120*1.65**l)*(1-DISC()));
 const LK=()=>S?S.p.luck+(S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.luck_bonus||0),0):0;
-const CHL=()=>{const l=LK(),w=CH.map((c,i)=>c*(1+l*.03*i)),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100)};
+const CHL=()=>{const l=LK(),w=CH.map((c,i)=>c*(1+10*(1.5**l-1)/(1.5**20-1)*Math.max(0,i-3))),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100)};
 const fp=n=>n>=10?n.toFixed(1):n>=1?n.toFixed(2):n>=.01?n.toFixed(3):n>0?n.toFixed(Math.min(8,1-Math.floor(Math.log10(n)))):'0';
 const wr=()=>{let t=0;const w=CH.map((c,i)=>c*(1+i*.4));w.forEach(x=>t+=x);let r=Math.random()*t,i=0;while(i<8&&r>w[i]){r-=w[i];i++}return i};
 const rnd=r=>({r:r,it:NAMES[r][Math.floor(Math.random()*3)]});
