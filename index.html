@@ -190,7 +190,7 @@ let SBP=null;function ensureSB(){if(sb)return Promise.resolve(true);if(SBP)retur
 const $=s=>document.querySelector(s);
 const RN=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Secret','Divine','Astral'];
 const RC=['#9aa0a6','#4ade80','#38bdf8','#a855f7','#facc15','#ec4899','#ef4444','#fff3a0','#22d3ee'];
-const CH=[60,24,9,4,1.8,.6,.2,.06,.012];
+const CH=[44.45,28.5,17.5,8.5,1,.05,.004,.0004,.0000101];
 const NAMES=[["🪵 Щепка","🥄 Ложка","🧦 Носок"],["🍎 Яблоко","🔑 Ключ","🕯 Свеча"],["🛡 Щит","📜 Свиток","🧪 Зелье"],["⚔️ Меч","💍 Кольцо","🏹 Лук"],["🔮 Шар","👑 Корона","🦅 Грифон"],["🐉 Дракон","🔥 Феникс","⚡ Молния"],["🌑 Тень","🗝 Реликвия","👁 Око"],["😇 Ангел","☀️ Солнце","✨ Свет"],["🌌 Галактика","🪐 Планета","💫 Комета"]];
 const NICK=/^[A-Za-z0-9_А-Яа-яЁё]{3,16}$/;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -272,7 +272,7 @@ function rpc(n,a,quiet){const thr=THR.includes(n);const run=async()=>{let r;if(t
  if(!thr)return run();const p=RQ.then(run,run);RQ=p.catch(()=>{});return p}
 /* ---------- нет интернета: блокируем игру ---------- */
 let OFF=false,OFFT=0;const offEl=document.createElement('div');offEl.id='off';
-offEl.innerHTML='<div class="ob"><div class="oe">📡</div><h3>Нет интернета</h3><p class="mut">Игра приостановлена. Подключись к сети, и всё продолжится автоматически.</p><button class="btn" onclick="offRetry()">Повторить</button></div>';document.body.appendChild(offEl);
+offEl.innerHTML='<div class="ob"><div class="oe">📡</div><h3>Нет интернета</h3><p class="mut">Игра приостановлена. Подключись к сети, и всё продолжится автоматически.<br>Интернет есть, а не грузится? Включи на устройстве «Дата и время по сети» (автоматические) — при неверной дате защищённое соединение не работает.</p><button class="btn" onclick="offRetry()">Повторить</button></div>';document.body.appendChild(offEl);
 function setOff(v){if(v===OFF)return;OFF=v;offEl.style.display=v?'flex':'none';document.body.classList.toggle('nos',v||$('#modal').style.display=='flex'||$('#dlg').style.display=='flex');
  if(v){busy=false;try{lockUI(false)}catch(e){}clearInterval(OFFT);OFFT=setInterval(offRetry,3000)}else{clearInterval(OFFT);load()}}
 async function offRetry(){if(!navigator.onLine)return;if(!sb){if(!await ensureSB())return;if(OFF)setOff(false);else load();return}try{const r=await Promise.race([sb.rpc(S?'me':'is_admin'),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),5000))]);if(r&&r.error&&/fetch|network/i.test(r.error.message||''))return;setOff(false)}catch(e){}}
@@ -288,7 +288,7 @@ const caseCost=n=>Math.floor(10*n*(1-SPD()));
 const upCost=(k,l)=>Math.floor((k=='luck'?400*1.85**l:120*1.65**l)*(1-DISC()));
 const LK=()=>S?S.p.luck+(S.shop||[]).filter(x=>S.p.passes.includes(x.id)).reduce((a,x)=>a+(+x.luck_bonus||0),0):0;
 const CHL=()=>{const l=LK(),w=CH.map((c,i)=>c*(1+l*.03*i)),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100)};
-const fp=n=>n>=10?n.toFixed(1):n>=1?n.toFixed(2):n.toFixed(3);
+const fp=n=>n>=10?n.toFixed(1):n>=1?n.toFixed(2):n>=.01?n.toFixed(3):n>0?n.toFixed(Math.min(8,1-Math.floor(Math.log10(n)))):'0';
 const wr=()=>{let t=0;const w=CH.map((c,i)=>c*(1+i*.4));w.forEach(x=>t+=x);let r=Math.random()*t,i=0;while(i<8&&r>w[i]){r-=w[i];i++}return i};
 const rnd=r=>({r:r,it:NAMES[r][Math.floor(Math.random()*3)]});
 const tile=(t,w)=>`<div class="t${w?' win':''}" style="--c:${RC[t.r]}">${emo(t.it)}</div>`;
@@ -366,7 +366,7 @@ const seasonBar=()=>S&&S.season?`<div class="sbar" onclick="openSeason()"><span>
 setInterval(()=>{['#sl','#sl2'].forEach(q=>{const e=$(q);if(e)e.textContent=seasonLeft()})},30000);
 let SNB=false;
 async function seasonChk(){const n=S&&S.season&&S.season.num;if(!n||SNB||!S.p)return;const k='ssn'+S.p.public_id;
- if(ST[k]==null){ST[k]=n;sv();return}if(ST[k]==n)return;
+ if(ST[k]==null||n<ST[k]){ST[k]=n;sv();return}if(ST[k]==n)return;
  if(busy||$('#modal').style.display=='flex'||$('#dlg').style.display=='flex')return; // покажем при следующем опросе
  SNB=true;ST[k]=n;sv();try{await openSeason(true)}finally{SNB=false}}
 async function openSeason(auto){if(!S||!S.season)return;sfxClick();const sn=S.season,cur=sn.num;
@@ -393,7 +393,7 @@ function bonusCard(){const p=S.p,ok=p.daily_at!==utcD(),st=ok?(p.daily_at===utcD
  <button class="btn" onclick="claimDaily()" ${ok?'':'disabled'}>${ok?'Забрать +'+rw+' '+IC+(st%7==0?' +3 '+IT:''):'Получено ✓ — приходи завтра'}</button>
  <div class="mut" style="margin:6px 0 10px">Каждый день подряд = больше монет (до ×7), на 7-й день +3 тикета</div>
  <b>🎯 Задания дня</b>${QD.map(([g,t,f,r],i)=>{const v=Math.min(p[f]||0,g),cl=((p.q_claim||0)>>i)&1;return `<div class="bq"><div style="flex:1">${t}<div class="pbar"><i style="width:${v/g*100}%"></i></div><span class="mut">${v}/${g} · ${r}</span></div><button class="${v>=g&&!cl?'':'s'}" onclick="claimQ(${i+1})" ${v>=g&&!cl?'':'disabled'}>${cl?'✓':'Забрать'}</button></div>`}).join('')}
- <b>🛡 Гарантия (пити)</b><div class="mut">Legendary: ${p.pity_l||0}/60</div><div class="pbar"><i style="width:${Math.min(p.pity_l||0,60)/60*100}%"></i></div><div class="mut">Mythic: ${p.pity_m||0}/200</div><div class="pbar"><i style="width:${Math.min(p.pity_m||0,200)/200*100}%"></i></div><div class="mut">Secret: ${p.pity_s||0}/500</div><div class="pbar"><i style="width:${Math.min(p.pity_s||0,500)/500*100}%"></i></div>
+ <b>🛡 Гарантия (пити)</b><div class="mut">Legendary: ${p.pity_l||0}/99</div><div class="pbar"><i style="width:${Math.min(p.pity_l||0,99)/99*100}%"></i></div><div class="mut">Mythic: ${p.pity_m||0}/1000</div><div class="pbar"><i style="width:${Math.min(p.pity_m||0,1000)/1000*100}%"></i></div><div class="mut">Secret: ${p.pity_s||0}/10000</div><div class="pbar"><i style="width:${Math.min(p.pity_s||0,10000)/10000*100}%"></i></div>
  <b>⭐ Престиж ${p.prestige||0}</b><div class="mut" style="margin:4px 0 8px">Доход ×${(1+.25*(p.prestige||0)).toFixed(2)}. На макс. уровне дохода (30): сброс монет, улучшений и предметов, взамен +25% дохода навсегда и +5 ${IT}. Не сбрасывается сезоном.</div>
  <button class="s" onclick="doPrestige()" ${p.income>=30?'':'disabled'}>${p.income>=30?'Получить престиж':'Нужен доход 30 ур. (сейчас '+p.income+')'}</button></div>`}
 async function claimDaily(){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('claim_daily',{});if(d){S=d.me;syncCoins(S);sfxWin(4);render();dlg({title:'Бонус получен 🎁',text:'+'+fk(d.coins)+' монет'+(d.gems?' и +'+d.gems+' тикета':'')+'. Серия: '+d.streak+' дн.'})}}finally{UPB=false}}
