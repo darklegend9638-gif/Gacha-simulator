@@ -168,12 +168,6 @@ nav button i{font-style:normal;font-size:20px;line-height:1}nav button span{disp
 
 .sbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:linear-gradient(135deg,#6c63ff33,#22d3ee22);border:1px solid #ffffff14;font-size:12px;color:var(--mut);cursor:pointer}.sbar b{color:#fff}
 
-.rfx{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--c) 45%,#000) 0,#000d 70%);overflow:hidden;animation:rfi .3s}
-.rfx .re{font-size:120px;filter:drop-shadow(0 0 30px var(--c));animation:rpop .7s cubic-bezier(.2,1.6,.4,1)}
-.rfx .rn{font:800 26px Unbounded,sans-serif;color:var(--c);text-shadow:0 0 20px var(--c);margin-top:8px}.rfx .ri{color:#fff;font-size:16px;margin-top:4px}
-.rfx .rp{position:absolute;left:50%;top:55%;font-style:normal;font-size:22px;opacity:0;animation:rfly var(--t) ease-out var(--d) forwards}
-@keyframes rfi{from{opacity:0}}@keyframes rpop{from{transform:scale(0) rotate(-25deg)}}
-@keyframes rfly{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),-70vh) rotate(360deg)}}
 .bq{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13px}.bq button{width:auto;padding:6px 12px;font-size:13px}
 .pbar{height:6px;border-radius:6px;background:#ffffff14;overflow:hidden;margin:3px 0 8px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#6c63ff,#22d3ee)}
 .stt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;color:#fde68a;background:linear-gradient(135deg,#f59e0b44,#ec489944);border:1px solid #fbbf2466;vertical-align:middle;white-space:nowrap}
@@ -306,7 +300,7 @@ async function openCase(){if(busy)return;if(coins<caseCost(mult))return err('Н�
  document.querySelectorAll('.win').forEach(e=>e.classList.remove('win'));
  const d=await rpc('open_case',{n:mult});if(!d){busy=false;lockUI(false);return}
  const dur=ST.fast?1.2:4.6;await Promise.all(d.res.map((x,i)=>spinRow(i,x,dur+i*.25,i==0)));
- const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);if(best>=4)await rareFx(d.res.find(x=>x.rarity==best));
+ const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);
  busy=false;S=d.me;syncCoins(S);render(true)}
 /* синхронизация монет с сервером: coins = base + доход*(серверное время - last_tick), как в топе */
 let BASE=null,OFFS=null,OFFR=1e9,OFFT0=0;
@@ -399,9 +393,6 @@ function bonusCard(){const p=S.p,ok=p.daily_at!==utcD(),st=ok?(p.daily_at===utcD
 async function claimDaily(){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('claim_daily',{});if(d){S=d.me;syncCoins(S);sfxWin(4);render();dlg({title:'Бонус получен 🎁',text:'+'+fk(d.coins)+' монет'+(d.gems?' и +'+d.gems+' тикета':'')+'. Серия: '+d.streak+' дн.'})}}finally{UPB=false}}
 async function claimQ(k){if(UPB)return;UPB=true;sfxClick();try{const d=await rpc('claim_quest',{k});if(d){S=d;syncCoins(d);sfxWin(3);render()}}finally{UPB=false}}
 async function doPrestige(){if(UPB)return;if(!await yes('Сбросить монеты, улучшения и предметы ради +25% дохода навсегда?'))return;UPB=true;sfxClick();try{const d=await rpc('do_prestige',{});if(d){S=d;syncCoins(d);sfxWin(6);render();dlg({title:'Престиж '+d.p.prestige+' ⭐',text:'Доход теперь ×'+(1+.25*d.p.prestige).toFixed(2)+', +5 тикетов.'})}}finally{UPB=false}}
-function rareFx(x){return new Promise(res=>{const o=document.createElement('div');o.className='rfx';o.style.setProperty('--c',RC[x.rarity]);
- o.innerHTML=`<div class="re">${emo(x.item)}</div><div class="rn">${RN[x.rarity]}</div><div class="ri">${esc(nm(x.item))}</div>`+Array.from({length:x.rarity>=5?44:26},(_,i)=>`<i class="rp" style="--x:${Math.round(Math.random()*160-80)}vw;--d:${(Math.random()*.8).toFixed(2)}s;--t:${(1.4+Math.random()*1.2).toFixed(2)}s">${['✨','⭐','💫'][i%3]}</i>`).join('');
- document.body.appendChild(o);vib(x.rarity>=5?[80,40,80,40,200]:[60,30,60]);const done=()=>{o.remove();res()};o.onclick=done;setTimeout(done,x.rarity>=5?3200:2200)})}
 /* ---------- пуш-уведомления (Capacitor Local Notifications; в браузере ничего не делают) ---------- */
 let NTF=0;async function schedNotif(){try{const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN||!S||Date.now()-NTF<60000)return;NTF=Date.now();
  const pr=await LN.requestPermissions();if(pr.display!=='granted')return;await LN.cancel({notifications:[{id:1},{id:2},{id:3}]});
