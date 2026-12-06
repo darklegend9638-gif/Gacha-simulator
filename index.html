@@ -289,17 +289,26 @@ const tile=(t,w)=>`<div class="t${w?' win':''}" style="--c:${RC[t.r]}">${emo(t.i
 function idle(){while(IDLE.length<5)IDLE.push(Array.from({length:15},()=>rnd(wr())))}
 const center=(i,W)=>i*92+42-W/2;
 function layout(){document.querySelectorAll('.st').forEach(st=>{const W=st.parentElement.clientWidth;st.style.transition='none';st.style.transform=`translate3d(${-center(7,W)}px,0,0)`})}
-function spinRow(i,x,dur,ticks){const st=$('#st'+i),W=st.parentElement.clientWidth,tl=[...IDLE[i]];
- while(tl.length<28)tl.push(rnd(wr()));tl[20]={r:x.rarity,it:x.item};st.innerHTML=tl.map(t=>tile(t)).join('');
+/* прокрутка стартует сразу по клику, не дожидаясь ответа сервера; результат подставляется заранее впереди и барабан плавно тормозит на нём */
+function preSpin(n){const out=[];for(let i=0;i<n;i++){const st=$('#st'+i);if(!st){out.push(null);continue}
+ const W=st.parentElement.clientWidth,tl=[...IDLE[i]];while(tl.length<200)tl.push(rnd(wr()));st.innerHTML=tl.map(t=>tile(t)).join('');
  st.style.transition='none';st.style.transform=`translate3d(${-center(7,W)}px,0,0)`;void st.offsetWidth;
- st.style.transition=`transform ${dur}s cubic-bezier(.08,.6,.12,1)`;st.style.transform=`translate3d(${-(center(20,W)+(Math.random()*50-25))}px,0,0)`;
+ const far=center(190,W),t=(far-center(7,W))/1800;st.style.transition=`transform ${t}s linear`;st.style.transform=`translate3d(${-far}px,0,0)`;
+ out.push({st,W,tl})}return out}
+function resetRows(n){for(let i=0;i<n;i++){const st=$('#st'+i);if(!st)continue;const W=st.parentElement.clientWidth;st.innerHTML=IDLE[i].map(t=>tile(t)).join('');st.style.transition='none';st.style.transform=`translate3d(${-center(7,W)}px,0,0)`}}
+function landRow(i,x,dur,ticks,ps){if(!ps){return Promise.resolve()}const{st,W,tl}=ps;let cur;try{cur=new DOMMatrix(getComputedStyle(st).transform).m41}catch(e){cur=-center(7,W)}
+ const T=Math.max(8,Math.floor((-cur+W/2-42)/92))+16;
+ while(tl.length<T+8){const t=rnd(wr());tl.push(t);st.insertAdjacentHTML('beforeend',tile(t))}
+ tl[T]={r:x.rarity,it:x.item};st.children[T].outerHTML=tile(tl[T]);
+ st.style.transition='none';st.style.transform=`translate3d(${cur}px,0,0)`;void st.offsetWidth;
+ st.style.transition=`transform ${dur}s cubic-bezier(.08,.6,.12,1)`;st.style.transform=`translate3d(${-(center(T,W)+(Math.random()*50-25))}px,0,0)`;
  if(ticks)for(let k=0;k<24;k++)setTimeout(()=>beep(650+Math.random()*120,.03,'square',.05),dur*1000*(1-Math.pow(1-k/24,2.4)));
- return new Promise(r=>setTimeout(()=>{st.children[20].classList.add('win');IDLE[i]=tl.slice(13,28);r()},dur*1000+150))}
+ return new Promise(r=>setTimeout(()=>{st.children[T].classList.add('win');IDLE[i]=tl.slice(T-7,T+8);r()},dur*1000+150))}
 function lockUI(v){const r=$('#roll');if(r){r.disabled=v;r.innerHTML=v?'Крутим…':'Открыть за '+caseCost(mult)+' '+IC}['.ch','nav','.hdr .av','.upg'].forEach(q=>{const e=$(q);if(e)e.classList.toggle('lock',v)})}
 async function openCase(){if(busy)return;if(coins<caseCost(mult))return err('Не хватает монет');busy=true;sfxClick();lockUI(true);
  document.querySelectorAll('.win').forEach(e=>e.classList.remove('win'));
- const d=await rpc('open_case',{n:mult});if(!d){busy=false;lockUI(false);return}
- const dur=ST.fast?1.2:4.6;await Promise.all(d.res.map((x,i)=>spinRow(i,x,dur+i*.25,i==0)));
+ const t0=Date.now(),ps=preSpin(mult);const d=await rpc('open_case',{n:mult});if(!d){resetRows(ps.length);busy=false;lockUI(false);return}
+ const el=(Date.now()-t0)/1000,dur=ST.fast?1.2:Math.max(2.6,4.6-el);await Promise.all(d.res.map((x,i)=>landRow(i,x,dur+i*.25,i==0,ps[i])));
  const best=Math.max(...d.res.map(x=>x.rarity));sfxWin(best);
  busy=false;S=d.me;syncCoins(S);render(true)}
 /* синхронизация монет с сервером: coins = base + доход*(серверное время - last_tick), как в топе */
